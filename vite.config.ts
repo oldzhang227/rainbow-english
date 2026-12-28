@@ -10,7 +10,7 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['icons/icon.svg', 'icons/apple-touch-icon.png', 'audio/en/*.mp3', 'art/*.webp', 'sprites/*.webp'],
+      includeAssets: ['icons/icon.svg', 'icons/apple-touch-icon.png', 'audio/en/*.mp3', 'audio/samples/*.mp3', 'art/*.webp', 'sprites/*.webp'],
       manifest: {
         name: 'Pup Patrol English Playground',
         short_name: '汪汪英语',
