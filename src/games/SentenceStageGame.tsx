@@ -192,7 +192,7 @@ export const SentenceStageGame: React.FC<SentenceStageGameProps> = ({
   return (
     <div className="min-h-[100dvh] flex flex-col pb-8">
       <GameHeader
-        title={mode === 'stage' ? 'Talking Buddy Stage' : 'Little Teacher'}
+        title={mode === 'stage' ? 'Talking Pup Stage' : 'Pup Captain'}
         current={mode === 'stage' ? idx + (finished ? 1 : 0) : Math.min(6, teacherCount)}
         total={mode === 'stage' ? sentences.length : 6}
         onBack={() => {

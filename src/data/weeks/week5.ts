@@ -346,6 +346,6 @@ export const WEEK_5: WeekUnit = {
     { id: 'sticker-fly', title: 'Fly', artId: 'fly', audioKey: 's_i_cant_fly', color: '#A66CFF' },
     { id: 'sticker-fast', title: 'Fast', artId: 'fast', audioKey: 's_i_can_run_fast', color: '#FF9F43' },
     { id: 'sticker-tiger', title: 'Tiger T', artId: 'tiger', audioKey: 'phoneme_t', color: '#F97316' },
-    { id: 'sticker-rabbit', title: 'Rabbit', artId: 'rabbit', audioKey: 'word_rabbit', color: '#EC4899' },
+    { id: 'sticker-jump', title: 'Jump!', artId: 'jump', audioKey: 's_i_can_jump', color: '#EC4899' },
   ],
 };

@@ -10,7 +10,7 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['icons/icon.svg', 'icons/apple-touch-icon.png', 'audio/en/*.mp3'],
+      includeAssets: ['icons/icon.svg', 'icons/apple-touch-icon.png', 'audio/en/*.mp3', 'art/*.webp'],
       manifest: {
         name: 'Pup Patrol English Playground',
         short_name: '汪汪英语',
@@ -36,7 +36,7 @@ export default defineConfig({
         ]
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,mp3,woff2}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,webp,mp3,woff2}'],
         maximumFileSizeToCacheInBytes: 10 * 1024 * 1024,
         skipWaiting: true,
         clientsClaim: true,
