@@ -110,22 +110,22 @@ CLIPS: dict[str, tuple[str, str, str, str]] = {
     "s_no_i_cant": ("Haha! No, I can't!", VOICE_KID, "+4%", "+16Hz"),
     "s_its_a_tree": ("Ta-da! It's a tree! This is a big tree!", VOICE_KID, "+4%", "+14Hz"),
 
-    # Warm Encouragement, Repeat-After-Me Hooks & Talking Buddy Giggles!
-    "welcome": ("Hehehe! Hello friend! Welcome to Rainbow English! Let's play and talk together!", VOICE_KID, "+5%", "+16Hz"),
-    "buddy_giggle_1": ("Hehehe! That tickles! Tap a game and let's play!", VOICE_KID, "+8%", "+20Hz"),
-    "buddy_giggle_2": ("Boing! High five! You are my best English buddy!", VOICE_KID, "+6%", "+18Hz"),
-    "buddy_giggle_3": ("Whoa! Talk to me! I can copy your funny voice!", VOICE_KID, "+6%", "+18Hz"),
-    "cheer_1": ("WOOHOO!! You did it! Super star!", VOICE_KID, "+8%", "+18Hz"),
-    "cheer_2": ("AWESOME!! High five! Boom!", VOICE_KID, "+8%", "+18Hz"),
-    "cheer_3": ("YIPPEE!! Look at you go! Amazing!", VOICE_KID, "+8%", "+20Hz"),
-    "cheer_4": ("TA-DA!! You are SO smart! Yay!", VOICE_KID, "+6%", "+18Hz"),
-    "gentle_try": ("Haha, almost! Don't worry, let's try together!", VOICE_KID, "+2%", "+14Hz"),
-    "speak_prompt": ("Now YOUR turn! Tap the magic mic and shout it loud!", VOICE_KID, "+6%", "+16Hz"),
-    "speak_more_1": ("WHOA! I heard you!! Say it ONE MORE TIME, louder!", VOICE_KID, "+8%", "+18Hz"),
-    "speak_more_2": ("HAHAHA! SO GOOD!! One last MEGA shout!!", VOICE_KID, "+10%", "+20Hz"),
-    "speak_heard": ("WOOHOO!! You spoke SO well! Listen to my funny voice!", VOICE_KID, "+8%", "+18Hz"),
-    "new_sticker": ("TA-DA!! You won a brand new magic sticker!", VOICE_KID, "+8%", "+18Hz"),
-    "teacher_mode": ("Whoa! Now YOU are the little teacher! Tap an action or shout a command for me!", VOICE_KID, "+5%", "+16Hz"),
+    # Warm Encouragement, Repeat-After-Me Hooks & Rescue Pup Squad Giggles!
+    "welcome": ("Arf, arf! Woof, woof! Hello Pup Hero! Welcome to Rescue Pup English! Ready for action? Let's play!", VOICE_KID, "+5%", "+16Hz"),
+    "buddy_giggle_1": ("Arf, arf! Hehehe! That tickles my tummy! Tap a rescue mission!", VOICE_KID, "+8%", "+20Hz"),
+    "buddy_giggle_2": ("Woof, woof! High paw! You are the BEST Pup Hero!", VOICE_KID, "+6%", "+18Hz"),
+    "buddy_giggle_3": ("Arf! Talk to me! I can copy your funny voice! Woof!", VOICE_KID, "+6%", "+18Hz"),
+    "cheer_1": ("WOOHOO!! Arf, arf! Mission complete! Super Pup!", VOICE_KID, "+8%", "+18Hz"),
+    "cheer_2": ("AWESOME!! High paw! Woof, woof!", VOICE_KID, "+8%", "+18Hz"),
+    "cheer_3": ("YIPPEE!! No job is too big, no pup is too small!", VOICE_KID, "+6%", "+18Hz"),
+    "cheer_4": ("TA-DA!! Pawsome job! You are SO smart!", VOICE_KID, "+6%", "+18Hz"),
+    "gentle_try": ("Arf, almost! Don't worry, Pup Hero, let's try together!", VOICE_KID, "+2%", "+14Hz"),
+    "speak_prompt": ("Now YOUR turn, Pup Hero! Tap the magic mic and shout it loud!", VOICE_KID, "+6%", "+16Hz"),
+    "speak_more_1": ("WOOF! I heard you!! Say it ONE MORE TIME, louder!", VOICE_KID, "+8%", "+18Hz"),
+    "speak_more_2": ("ARF ARF! SO PAWSOME!! One last MEGA shout!!", VOICE_KID, "+10%", "+20Hz"),
+    "speak_heard": ("WOOHOO!! Pawsome speaking! Listen to my funny pup voice!", VOICE_KID, "+8%", "+18Hz"),
+    "new_sticker": ("TA-DA!! Woof, woof! You won a brand new Rescue Pup badge!", VOICE_KID, "+8%", "+18Hz"),
+    "teacher_mode": ("Arf! Now YOU are the Pup Captain! Tap an action or shout a rescue command for me!", VOICE_KID, "+5%", "+16Hz"),
 }
 
 

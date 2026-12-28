@@ -4,12 +4,13 @@ import { motion } from 'framer-motion';
 import { Flame, Hand, Snail, Volume2 } from 'lucide-react';
 import type { StickerDef } from '../data/types';
 import { audioEngine } from '../core/audioEngine';
-import { RainbowBuddy, type BuddyMood } from '../components/illustrations/RainbowBuddy';
+import { RainbowBuddy, type BuddyMood, type PupHeroId } from '../components/illustrations/RainbowBuddy';
 import { VocabArt } from '../components/illustrations/VocabArt';
 import { GameHeader } from '../components/GameHeader';
 import { RoundCompleteModal } from '../components/RoundCompleteModal';
 
 interface ContrastActionGameProps {
+  hero: PupHeroId;
   onRecordResult: (itemId: string, wasCorrect: boolean) => void;
   onCompleteRound: (stars: number) => StickerDef | null;
   onBack: () => void;
@@ -34,19 +35,17 @@ const STEPS: ParadeStep[] = [
 ];
 
 /**
- * Game 3: Physical Interactive Fast / Slow / Stop! Parade
- * - FAST requires mashing the turbo button 3x rapidly with rocket flames & dust puffs!
- * - SLOW requires gentle tiptoe taps with sleepy snail sway!
- * - STOP triggers a funny freeze-frame snowflake flash!
+ * Game 3: Rescue Patrol Dash! (Fast / Slow / Stop! with Parallax Road & Police Siren!)
  */
 export const ContrastActionGame: React.FC<ContrastActionGameProps> = ({
+  hero,
   onRecordResult,
   onCompleteRound,
   onBack,
 }) => {
   const [stepIdx, setStepIdx] = useState(0);
   const [tapsDone, setTapsDone] = useState(0);
-  const [buddyPos, setBuddyPos] = useState(10);
+  const [buddyPos, setBuddyPos] = useState(14);
   const [celebrating, setCelebrating] = useState(false);
   const [flashStop, setFlashStop] = useState(false);
   const [finished, setFinished] = useState(false);
@@ -76,10 +75,10 @@ export const ContrastActionGame: React.FC<ContrastActionGameProps> = ({
 
       if (choice === 'fast') {
         audioEngine.playSfx('whoosh');
-        setBuddyPos((p) => Math.min(82, p + 9));
+        setBuddyPos((p) => Math.min(80, p + 9));
       } else if (choice === 'slow') {
         audioEngine.playSfx('pop');
-        setBuddyPos((p) => Math.min(82, p + 6));
+        setBuddyPos((p) => Math.min(80, p + 6));
       } else {
         audioEngine.playSfx('freeze');
         setFlashStop(false);
@@ -91,11 +90,7 @@ export const ContrastActionGame: React.FC<ContrastActionGameProps> = ({
         onRecordResult(step.targetItemId, true);
 
         try {
-          confetti({
-            particleCount: 40,
-            spread: 70,
-            origin: { y: 0.6 },
-          });
+          confetti({ particleCount: 45, spread: 70, origin: { y: 0.6 } });
         } catch {
           // ignore
         }
@@ -125,9 +120,10 @@ export const ContrastActionGame: React.FC<ContrastActionGameProps> = ({
     setUnlockedSticker(null);
     setStepIdx(0);
     setTapsDone(0);
-    setBuddyPos(10);
+    setBuddyPos(14);
   };
 
+  const isFrozen = step?.mode === 'stop' && celebrating;
   const currentBuddyMood: BuddyMood = celebrating
     ? step.buddyMood
     : tapsDone > 0
@@ -136,10 +132,12 @@ export const ContrastActionGame: React.FC<ContrastActionGameProps> = ({
         ? 'run'
         : 'idle';
 
+  const roadDuration = isFrozen ? 0 : step?.mode === 'fast' ? 0.35 : step?.mode === 'slow' ? 3.2 : 0.65;
+
   return (
     <div className="min-h-[100dvh] flex flex-col pb-8">
       <GameHeader
-        title="Fast · Slow · Stop!"
+        title="Rescue Patrol Dash!"
         current={stepIdx + (finished ? 1 : 0)}
         total={STEPS.length}
         onBack={() => {
@@ -150,20 +148,19 @@ export const ContrastActionGame: React.FC<ContrastActionGameProps> = ({
       />
 
       <main className="flex-1 w-full max-w-3xl mx-auto px-4 flex flex-col items-center justify-center gap-5">
-        {/* Voice instruction banner + Tap Power Meter */}
         {step && (
           <div className="flex flex-col items-center gap-2">
             <motion.button
               type="button"
               whileTap={{ scale: 0.94 }}
               animate={flashStop ? { scale: [1, 1.08, 1] } : undefined}
-              transition={flashStop ? { duration: 0.55, repeat: Infinity } : undefined}
+              transition={flashStop ? { duration: 0.5, repeat: Infinity } : undefined}
               onClick={() => void audioEngine.play(step.audioKey)}
               className={`flex items-center gap-3 px-7 py-3.5 rounded-full shadow-lg border-4 text-2xl sm:text-3xl font-black text-white ${
                 step.mode === 'stop'
                   ? 'bg-gradient-to-r from-red-500 to-rose-600 border-red-200'
                   : step.mode === 'fast'
-                    ? 'bg-gradient-to-r from-orange-500 to-amber-500 border-amber-200'
+                    ? 'bg-gradient-to-r from-blue-600 to-cyan-500 border-sky-200'
                     : 'bg-gradient-to-r from-emerald-500 to-teal-500 border-emerald-200'
               }`}
             >
@@ -176,8 +173,8 @@ export const ContrastActionGame: React.FC<ContrastActionGameProps> = ({
                 {Array.from({ length: step.requiredTaps }).map((_, i) => (
                   <span
                     key={i}
-                    className={`w-6 h-3 rounded-full transition-all ${
-                      i < tapsDone ? 'bg-orange-500 scale-110' : 'bg-amber-200'
+                    className={`w-8 h-3.5 rounded-full transition-all ${
+                      i < tapsDone ? 'bg-amber-400 scale-110 shadow' : 'bg-white/80 border border-slate-300'
                     }`}
                   />
                 ))}
@@ -186,60 +183,102 @@ export const ContrastActionGame: React.FC<ContrastActionGameProps> = ({
           </div>
         )}
 
-        {/* Interactive grassy track towards the Tree! */}
+        {/* Cinematic Parallax Rescue Road Track */}
         <div
-          className={`relative w-full h-52 sm:h-60 rounded-[2.2rem] border-4 shadow-inner overflow-hidden transition-colors ${
+          className={`relative w-full h-56 sm:h-64 rounded-[2.4rem] border-4 shadow-xl overflow-hidden transition-colors ${
             flashStop
-              ? 'bg-gradient-to-b from-rose-200 via-sky-100 to-emerald-200 border-rose-400'
-              : 'bg-gradient-to-b from-sky-200 via-sky-100 to-emerald-200 border-white'
+              ? 'bg-gradient-to-b from-rose-200 via-sky-100 to-emerald-200 border-red-400'
+              : 'bg-gradient-to-b from-sky-300 via-sky-100 to-emerald-200 border-white'
           }`}
         >
-          {/* Traffic light / Sun */}
-          <div className="absolute top-3 left-5 flex items-center gap-2">
-            <div className="w-11 h-11 rounded-full bg-amber-300 shadow-md" />
+          {/* Flashing Red/Blue Rescue Siren Bar at top! */}
+          <div className="absolute top-3 left-4 right-4 flex items-center justify-between">
+            <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-white/85 shadow-sm">
+              <motion.span
+                animate={{ opacity: [1, 0.2, 1] }}
+                transition={{ duration: 0.45, repeat: Infinity }}
+                className="w-3.5 h-3.5 rounded-full bg-red-500"
+              />
+              <motion.span
+                animate={{ opacity: [0.2, 1, 0.2] }}
+                transition={{ duration: 0.45, repeat: Infinity }}
+                className="w-3.5 h-3.5 rounded-full bg-blue-600"
+              />
+              <span className="text-xs font-black text-blue-800">RESCUE PATROL</span>
+            </div>
+
             {step?.mode === 'stop' && (
               <motion.span
                 animate={{ scale: [1, 1.25, 1] }}
                 transition={{ duration: 0.45, repeat: Infinity }}
-                className="px-3 py-1 rounded-full bg-red-600 text-white font-black text-sm shadow"
+                className="px-3.5 py-1 rounded-full bg-red-600 text-white font-black text-sm shadow"
               >
                 🛑 FREEZE!
               </motion.span>
             )}
           </div>
 
-          {/* Grass stripe */}
-          <div className="absolute bottom-0 inset-x-0 h-16 bg-emerald-400/80 border-t-4 border-emerald-500/40" />
+          {/* Passing background clouds */}
+          {roadDuration > 0 && (
+            <motion.div
+              animate={{ x: ['100%', '-120%'] }}
+              transition={{ duration: roadDuration * 4.5, repeat: Infinity, ease: 'linear' }}
+              className="absolute top-12 left-0 text-4xl opacity-80 pointer-events-none"
+            >
+              ☁️ &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ☁️
+            </motion.div>
+          )}
+
+          {/* Road & Animated Scrolling Dashed Lane Stripes */}
+          <div className="absolute bottom-0 inset-x-0 h-20 bg-slate-700 border-t-4 border-emerald-500 overflow-hidden">
+            {roadDuration > 0 && (
+              <motion.div
+                animate={{ x: [0, -80] }}
+                transition={{ duration: roadDuration, repeat: Infinity, ease: 'linear' }}
+                className="absolute top-1/2 -translate-y-1/2 left-0 w-[200%] flex gap-8"
+              >
+                {Array.from({ length: 18 }).map((_, i) => (
+                  <span key={i} className="w-12 h-2.5 rounded-full bg-amber-300 shrink-0" />
+                ))}
+              </motion.div>
+            )}
+          </div>
 
           {/* Destination Tree on right */}
-          <div className="absolute right-2 bottom-4 pointer-events-none">
+          <div className="absolute right-2 bottom-10 pointer-events-none">
             <VocabArt artId="tree" className="w-28 h-28 sm:w-32 sm:h-32" />
           </div>
 
-          {/* Moving Rainbow Buddy with Turbo Flame when going FAST */}
+          {/* Moving Rescue Pup Hero with Turbo Flame */}
           <motion.div
             animate={{ left: `${buddyPos}%` }}
             transition={{ type: 'spring', stiffness: step?.mode === 'fast' ? 160 : 35, damping: 14 }}
-            className="absolute bottom-3 -translate-x-1/2 flex items-center"
+            className="absolute bottom-6 -translate-x-1/2 flex items-center"
           >
             {step?.mode === 'fast' && tapsDone > 0 && (
-              <span className="text-3xl -mr-4 animate-bounce">🔥💨</span>
+              <motion.span
+                animate={{ scale: [0.9, 1.35, 0.9] }}
+                transition={{ duration: 0.25, repeat: Infinity }}
+                className="text-3xl -mr-4"
+              >
+                🔥💨
+              </motion.span>
             )}
-            <RainbowBuddy mood={currentBuddyMood} className="w-28 h-28 sm:w-32 sm:h-32" />
+            <RainbowBuddy hero={hero} mood={currentBuddyMood} className="w-30 h-30 sm:w-36 sm:h-36" />
           </motion.div>
         </div>
 
-        {/* 3 Giant Tactile Action Controls */}
+        {/* 3 Giant Tactile Rescue Controls */}
         <div className="w-full grid grid-cols-3 gap-3 sm:gap-5 max-w-2xl">
           <motion.button
             type="button"
             whileTap={{ scale: 0.88 }}
-            animate={step?.mode === 'fast' ? { scale: [1, 1.05, 1] } : undefined}
-            transition={step?.mode === 'fast' ? { duration: 0.7, repeat: Infinity } : undefined}
+            animate={step?.mode === 'fast' ? { scale: [1, 1.06, 1] } : undefined}
+            transition={step?.mode === 'fast' ? { duration: 0.65, repeat: Infinity } : undefined}
             onClick={() => void handleActionChoice('fast')}
-            className="card-tactile rounded-[2rem] bg-gradient-to-b from-orange-400 to-amber-500 border-4 border-white p-4 sm:p-5 flex flex-col items-center gap-2 text-white"
+            className="card-tactile rounded-[2rem] bg-gradient-to-b from-blue-500 to-blue-700 border-4 border-white p-4 sm:p-5 flex flex-col items-center gap-2 text-white"
           >
-            <Flame className="w-10 h-10 sm:w-12 sm:h-12 fill-yellow-200" />
+            <Flame className="w-10 h-10 sm:w-12 sm:h-12 fill-amber-300 text-amber-200" />
             <span className="text-xl sm:text-2xl font-black">FAST!</span>
           </motion.button>
 
@@ -249,7 +288,7 @@ export const ContrastActionGame: React.FC<ContrastActionGameProps> = ({
             animate={step?.mode === 'slow' ? { scale: [1, 1.04, 1] } : undefined}
             transition={step?.mode === 'slow' ? { duration: 1.4, repeat: Infinity } : undefined}
             onClick={() => void handleActionChoice('slow')}
-            className="card-tactile rounded-[2rem] bg-gradient-to-b from-emerald-400 to-teal-500 border-4 border-white p-4 sm:p-5 flex flex-col items-center gap-2 text-white"
+            className="card-tactile rounded-[2rem] bg-gradient-to-b from-emerald-400 to-teal-600 border-4 border-white p-4 sm:p-5 flex flex-col items-center gap-2 text-white"
           >
             <Snail className="w-10 h-10 sm:w-12 sm:h-12" />
             <span className="text-xl sm:text-2xl font-black">SLOW</span>
@@ -261,7 +300,7 @@ export const ContrastActionGame: React.FC<ContrastActionGameProps> = ({
             animate={step?.mode === 'stop' ? { scale: [1, 1.08, 1] } : undefined}
             transition={step?.mode === 'stop' ? { duration: 0.5, repeat: Infinity } : undefined}
             onClick={() => void handleActionChoice('stop')}
-            className="card-tactile rounded-[2rem] bg-gradient-to-b from-rose-500 to-red-600 border-4 border-white p-4 sm:p-5 flex flex-col items-center gap-2 text-white"
+            className="card-tactile rounded-[2rem] bg-gradient-to-b from-red-500 to-rose-700 border-4 border-white p-4 sm:p-5 flex flex-col items-center gap-2 text-white"
           >
             <Hand className="w-10 h-10 sm:w-12 sm:h-12" />
             <span className="text-xl sm:text-2xl font-black">STOP!</span>

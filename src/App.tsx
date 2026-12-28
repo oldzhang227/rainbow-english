@@ -1,12 +1,18 @@
 import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Moon, Play, Volume2 } from 'lucide-react';
+import { Moon, Play, Shield, Volume2 } from 'lucide-react';
 import { ACTIVE_WEEK, getInitialBoostIds } from './data/curriculum';
 import type { AppProgress, ParentSettings, StickerDef } from './data/types';
 import { createInitialProgress, loadProgress, saveProgress } from './core/storage';
 import { recordAttempt, togglePriorityBoost } from './core/masteryEngine';
 import { audioEngine } from './core/audioEngine';
-import { RainbowBuddy } from './components/illustrations/RainbowBuddy';
+import {
+  PUP_HEROES,
+  RainbowBuddy,
+  type PupHeroId,
+} from './components/illustrations/RainbowBuddy';
+import { PupWorldBackdrop } from './components/illustrations/PupWorldBackdrop';
+import { IosInstallPrompt } from './components/IosInstallPrompt';
 import { HomeIsland, type GameRoute } from './pages/HomeIsland';
 import { StickerAlbum } from './pages/StickerAlbum';
 import { ParentDashboard } from './pages/ParentDashboard';
@@ -19,17 +25,16 @@ import { SentenceStageGame } from './games/SentenceStageGame';
 export const App: React.FC = () => {
   const initialBoostIds = getInitialBoostIds();
   const [progress, setProgress] = useState<AppProgress>(() => loadProgress(initialBoostIds));
+  const [selectedHero, setSelectedHero] = useState<PupHeroId>('chase');
   const [audioReady, setAudioReady] = useState(false);
   const [route, setRoute] = useState<'home' | GameRoute>('home');
   const [showBreakModal, setShowBreakModal] = useState(false);
 
-  // Persist progress & sync volume
   useEffect(() => {
     saveProgress(progress);
     audioEngine.setVolume(progress.settings.volume);
   }, [progress]);
 
-  // Gentle eye-care break timer
   useEffect(() => {
     if (!audioReady || progress.settings.sessionLimitMinutes <= 0) return;
     const ms = progress.settings.sessionLimitMinutes * 60 * 1000;
@@ -41,7 +46,7 @@ export const App: React.FC = () => {
 
   const handleStartSplash = async () => {
     await audioEngine.unlock();
-    audioEngine.playSfx('cheer');
+    audioEngine.playSfx('fanfare');
     setAudioReady(true);
     void audioEngine.play('welcome');
   };
@@ -90,19 +95,43 @@ export const App: React.FC = () => {
   // First-tap Audio Unlock Splash (essential for iOS Safari / Standalone PWA!)
   if (!audioReady) {
     return (
-      <div className="min-h-[100dvh] flex flex-col items-center justify-center p-6 text-center">
+      <div className="min-h-[100dvh] flex flex-col items-center justify-center p-6 text-center relative">
+        <PupWorldBackdrop />
         <motion.div
           initial={{ scale: 0.85, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
-          className="w-full max-w-md rounded-[2.6rem] bg-white/95 border-4 border-amber-300 shadow-2xl p-8 flex flex-col items-center gap-5"
+          className="w-full max-w-md rounded-[2.6rem] bg-white/95 backdrop-blur border-4 border-blue-400 shadow-2xl p-7 flex flex-col items-center gap-4"
         >
-          <RainbowBuddy mood="happy" className="w-44 h-44" />
+          <div className="inline-flex items-center gap-1.5 px-4 py-1 rounded-full bg-amber-300 text-blue-950 font-black text-xs tracking-wider shadow-sm">
+            <Shield className="w-4 h-4 fill-blue-900" />
+            <span>RESCUE PUP SQUAD · ENGLISH</span>
+          </div>
+
+          <RainbowBuddy hero={selectedHero} mood="happy" className="w-44 h-44" />
+
+          {/* Quick hero picker right on splash! */}
+          <div className="flex flex-wrap justify-center gap-1.5">
+            {PUP_HEROES.map((h) => (
+              <button
+                key={h.id}
+                type="button"
+                onClick={() => setSelectedHero(h.id)}
+                className={`px-3 py-1 rounded-full text-xs font-black border-2 transition ${
+                  selectedHero === h.id
+                    ? 'bg-blue-600 text-white border-amber-300 shadow scale-105'
+                    : 'bg-slate-100 text-slate-600 border-slate-200'
+                }`}
+              >
+                {h.emoji} {h.name}
+              </button>
+            ))}
+          </div>
 
           <div>
-            <h1 className="text-3xl sm:text-4xl font-black text-orange-500 tracking-tight">
-              Rainbow English
+            <h1 className="text-3xl sm:text-4xl font-black text-blue-700 tracking-tight">
+              Pup Patrol English
             </h1>
-            <p className="text-lg font-extrabold text-amber-700/80 mt-1">
+            <p className="text-base font-extrabold text-amber-600 mt-0.5">
               Week 5 · What Can I Do?
             </p>
           </div>
@@ -111,29 +140,35 @@ export const App: React.FC = () => {
             type="button"
             whileTap={{ scale: 0.92 }}
             animate={{ scale: [1, 1.05, 1] }}
-            transition={{ duration: 1.6, repeat: Infinity }}
+            transition={{ duration: 1.5, repeat: Infinity }}
             onClick={() => void handleStartSplash()}
-            className="w-full py-5 rounded-full bg-gradient-to-r from-amber-400 via-orange-400 to-rose-400 text-white font-black text-2xl shadow-xl border-4 border-white flex items-center justify-center gap-3"
+            className="w-full py-5 rounded-full bg-gradient-to-r from-blue-600 via-blue-500 to-red-500 text-white font-black text-2xl shadow-xl border-4 border-amber-300 flex items-center justify-center gap-3"
           >
-            <Play className="w-8 h-8 fill-white" />
-            <span>Let&apos;s Play!</span>
+            <Play className="w-8 h-8 fill-amber-300 text-amber-300" />
+            <span>Let&apos;s Play! 🐾</span>
           </motion.button>
 
           <div className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-400">
             <Volume2 className="w-4 h-4" />
-            <span>Sound ON · Ready for iPad, iPhone &amp; PC</span>
+            <span>Sound ON · iPad, iPhone &amp; PC</span>
           </div>
         </motion.div>
+
+        <IosInstallPrompt />
       </div>
     );
   }
 
   return (
     <>
+      {route !== 'parent' && <PupWorldBackdrop />}
+
       {route === 'home' && (
         <HomeIsland
           week={ACTIVE_WEEK}
           progress={progress}
+          selectedHero={selectedHero}
+          onSelectHero={setSelectedHero}
           onNavigate={(next) => setRoute(next)}
         />
       )}
@@ -162,6 +197,7 @@ export const App: React.FC = () => {
 
       {route === 'parade' && (
         <ContrastActionGame
+          hero={selectedHero}
           onRecordResult={handleRecordResult}
           onCompleteRound={handleCompleteRound}
           onBack={() => setRoute('home')}
@@ -182,6 +218,8 @@ export const App: React.FC = () => {
         <SentenceStageGame
           week={ACTIVE_WEEK}
           settings={progress.settings}
+          hero={selectedHero}
+          onSelectHero={setSelectedHero}
           onRecordResult={handleRecordResult}
           onCompleteRound={handleCompleteRound}
           onBack={() => setRoute('home')}
@@ -209,21 +247,24 @@ export const App: React.FC = () => {
         />
       )}
 
+      {/* Automatic iOS Safari / Android / Windows Add-to-Home-Screen prompt */}
+      {route === 'home' && <IosInstallPrompt />}
+
       {/* Gentle Eye-Care Break Modal */}
       {showBreakModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-indigo-950/60 backdrop-blur-sm p-4">
           <div className="w-full max-w-sm rounded-[2rem] bg-gradient-to-b from-indigo-50 to-white border-4 border-indigo-200 p-6 text-center flex flex-col items-center gap-4 shadow-2xl">
             <Moon className="w-14 h-14 text-indigo-500 fill-amber-300" />
-            <h2 className="text-2xl font-black text-indigo-800">Time for a Little Rest!</h2>
+            <h2 className="text-2xl font-black text-indigo-800">Time for a Pup Nap!</h2>
             <p className="text-sm font-bold text-slate-500">
-              Great job playing today! Look far away and stretch your arms!
+              Pawsome job playing today! Look far away and stretch your paws!
             </p>
             <button
               type="button"
               onClick={() => setShowBreakModal(false)}
               className="w-full py-3.5 rounded-2xl bg-indigo-500 text-white font-black text-lg"
             >
-              OK! Continue Playing
+              OK! Continue Mission
             </button>
           </div>
         </div>

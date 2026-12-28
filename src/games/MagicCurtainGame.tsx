@@ -196,8 +196,27 @@ export const MagicCurtainGame: React.FC<MagicCurtainGameProps> = ({
       <main className="flex-1 w-full max-w-3xl mx-auto px-4 flex flex-col items-center justify-center gap-6">
         {mode === 'missing' ? (
           <>
-            {/* Stage with 3 slots */}
-            <div className="w-full grid grid-cols-3 gap-3 sm:gap-5 max-w-2xl">
+            {/* Stage with 3 slots + Real Sweeping Red Theater Curtains! */}
+            <div className="relative w-full max-w-2xl rounded-[2.2rem] bg-white/60 p-3 sm:p-4 border-4 border-white shadow-lg overflow-hidden">
+              {/* Sweeping Red-Gold Theater Curtains during 'curtain' phase */}
+              <motion.div
+                initial={false}
+                animate={{ x: phase === 'curtain' ? '0%' : '-105%' }}
+                transition={{ type: 'spring', stiffness: 120, damping: 18 }}
+                className="pointer-events-none absolute inset-y-0 left-0 w-1/2 z-20 bg-gradient-to-r from-red-700 via-red-600 to-rose-600 border-r-4 border-amber-300 flex items-center justify-end pr-4"
+              >
+                <span className="text-4xl">✨</span>
+              </motion.div>
+              <motion.div
+                initial={false}
+                animate={{ x: phase === 'curtain' ? '0%' : '105%' }}
+                transition={{ type: 'spring', stiffness: 120, damping: 18 }}
+                className="pointer-events-none absolute inset-y-0 right-0 w-1/2 z-20 bg-gradient-to-l from-red-700 via-red-600 to-rose-600 border-l-4 border-amber-300 flex items-center justify-start pl-4"
+              >
+                <span className="text-4xl">🐾</span>
+              </motion.div>
+
+              <div className="w-full grid grid-cols-3 gap-3 sm:gap-5">
               {missingTrio.map((item, idx) => {
                 const isHiddenSlot = idx === missingIndex && (phase === 'curtain' || phase === 'guess');
                 const isRevealedSlot = idx === missingIndex && phase === 'reveal';
@@ -248,6 +267,7 @@ export const MagicCurtainGame: React.FC<MagicCurtainGameProps> = ({
                   </div>
                 );
               })}
+              </div>
             </div>
 
             {/* Choice bar */}
@@ -278,8 +298,22 @@ export const MagicCurtainGame: React.FC<MagicCurtainGameProps> = ({
             )}
           </>
         ) : (
-          /* Mode B: Rhythm Guess */
-          <div className="w-full max-w-xl flex flex-col items-center gap-6">
+          /* Mode B: Rhythm Guess with floating musical notes! */
+          <div className="w-full max-w-xl flex flex-col items-center gap-6 relative">
+            <motion.div
+              animate={{ y: [0, -14, 0], rotate: [-12, 12, -12] }}
+              transition={{ duration: 1.4, repeat: Infinity }}
+              className="absolute -top-3 left-6 text-3xl pointer-events-none"
+            >
+              🎵
+            </motion.div>
+            <motion.div
+              animate={{ y: [-12, 0, -12], rotate: [12, -12, 12] }}
+              transition={{ duration: 1.6, repeat: Infinity }}
+              className="absolute -top-2 right-6 text-3xl pointer-events-none"
+            >
+              🎶
+            </motion.div>
             {/* Magic mystery gift box bouncing to the beat */}
             <motion.div
               animate={

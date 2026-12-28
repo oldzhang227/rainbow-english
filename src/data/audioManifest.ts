@@ -334,63 +334,63 @@ export const AUDIO_MANIFEST: Record<string, AudioClipMeta> = {
     "url": "./audio/en/s_its_a_tree.mp3"
   },
   "welcome": {
-    "text": "Hehehe! Hello friend! Welcome to Rainbow English! Let's play and talk together!",
+    "text": "Arf, arf! Woof, woof! Hello Pup Hero! Welcome to Rescue Pup English! Ready for action? Let's play!",
     "url": "./audio/en/welcome.mp3"
   },
   "buddy_giggle_1": {
-    "text": "Hehehe! That tickles! Tap a game and let's play!",
+    "text": "Arf, arf! Hehehe! That tickles my tummy! Tap a rescue mission!",
     "url": "./audio/en/buddy_giggle_1.mp3"
   },
   "buddy_giggle_2": {
-    "text": "Boing! High five! You are my best English buddy!",
+    "text": "Woof, woof! High paw! You are the BEST Pup Hero!",
     "url": "./audio/en/buddy_giggle_2.mp3"
   },
   "buddy_giggle_3": {
-    "text": "Whoa! Talk to me! I can copy your funny voice!",
+    "text": "Arf! Talk to me! I can copy your funny voice! Woof!",
     "url": "./audio/en/buddy_giggle_3.mp3"
   },
   "cheer_1": {
-    "text": "WOOHOO!! You did it! Super star!",
+    "text": "WOOHOO!! Arf, arf! Mission complete! Super Pup!",
     "url": "./audio/en/cheer_1.mp3"
   },
   "cheer_2": {
-    "text": "AWESOME!! High five! Boom!",
+    "text": "AWESOME!! High paw! Woof, woof!",
     "url": "./audio/en/cheer_2.mp3"
   },
   "cheer_3": {
-    "text": "YIPPEE!! Look at you go! Amazing!",
+    "text": "YIPPEE!! No job is too big, no pup is too small!",
     "url": "./audio/en/cheer_3.mp3"
   },
   "cheer_4": {
-    "text": "TA-DA!! You are SO smart! Yay!",
+    "text": "TA-DA!! Pawsome job! You are SO smart!",
     "url": "./audio/en/cheer_4.mp3"
   },
   "gentle_try": {
-    "text": "Haha, almost! Don't worry, let's try together!",
+    "text": "Arf, almost! Don't worry, Pup Hero, let's try together!",
     "url": "./audio/en/gentle_try.mp3"
   },
   "speak_prompt": {
-    "text": "Now YOUR turn! Tap the magic mic and shout it loud!",
+    "text": "Now YOUR turn, Pup Hero! Tap the magic mic and shout it loud!",
     "url": "./audio/en/speak_prompt.mp3"
   },
   "speak_more_1": {
-    "text": "WHOA! I heard you!! Say it ONE MORE TIME, louder!",
+    "text": "WOOF! I heard you!! Say it ONE MORE TIME, louder!",
     "url": "./audio/en/speak_more_1.mp3"
   },
   "speak_more_2": {
-    "text": "HAHAHA! SO GOOD!! One last MEGA shout!!",
+    "text": "ARF ARF! SO PAWSOME!! One last MEGA shout!!",
     "url": "./audio/en/speak_more_2.mp3"
   },
   "speak_heard": {
-    "text": "WOOHOO!! You spoke SO well! Listen to my funny voice!",
+    "text": "WOOHOO!! Pawsome speaking! Listen to my funny pup voice!",
     "url": "./audio/en/speak_heard.mp3"
   },
   "new_sticker": {
-    "text": "TA-DA!! You won a brand new magic sticker!",
+    "text": "TA-DA!! Woof, woof! You won a brand new Rescue Pup badge!",
     "url": "./audio/en/new_sticker.mp3"
   },
   "teacher_mode": {
-    "text": "Whoa! Now YOU are the little teacher! Tap an action or shout a command for me!",
+    "text": "Arf! Now YOU are the Pup Captain! Tap an action or shout a rescue command for me!",
     "url": "./audio/en/teacher_mode.mp3"
   }
 };

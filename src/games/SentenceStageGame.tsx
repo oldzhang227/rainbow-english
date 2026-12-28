@@ -5,7 +5,12 @@ import { ArrowRight, Sparkles, Star, Volume2 } from 'lucide-react';
 import type { ParentSettings, StickerDef, WeekUnit } from '../data/types';
 import { audioEngine } from '../core/audioEngine';
 import type { VoiceCaptureResult } from '../core/voiceInputEngine';
-import { RainbowBuddy, type BuddyMood } from '../components/illustrations/RainbowBuddy';
+import {
+  PUP_HEROES,
+  RainbowBuddy,
+  type BuddyMood,
+  type PupHeroId,
+} from '../components/illustrations/RainbowBuddy';
 import { VocabArt } from '../components/illustrations/VocabArt';
 import { MagicMicButton } from '../components/MagicMicButton';
 import { GameHeader } from '../components/GameHeader';
@@ -14,6 +19,8 @@ import { RoundCompleteModal } from '../components/RoundCompleteModal';
 interface SentenceStageGameProps {
   week: WeekUnit;
   settings: ParentSettings;
+  hero: PupHeroId;
+  onSelectHero: (hero: PupHeroId) => void;
   onRecordResult: (itemId: string, wasCorrect: boolean) => void;
   onCompleteRound: (stars: number) => StickerDef | null;
   onBack: () => void;
@@ -46,6 +53,8 @@ const TEACHER_COMMANDS: Array<{
 export const SentenceStageGame: React.FC<SentenceStageGameProps> = ({
   week,
   settings,
+  hero,
+  onSelectHero,
   onRecordResult,
   onCompleteRound,
   onBack,
@@ -199,38 +208,60 @@ export const SentenceStageGame: React.FC<SentenceStageGameProps> = ({
         }}
       />
 
-      {/* Mode Switcher */}
-      <div className="flex justify-center gap-2 px-4 mb-3">
-        <button
-          type="button"
-          onClick={() => {
-            audioEngine.playSfx('pop');
-            setMode('stage');
-            setBuddyMood('idle');
-          }}
-          className={`px-5 py-2 rounded-full font-extrabold text-sm sm:text-base transition ${
-            mode === 'stage'
-              ? 'bg-emerald-500 text-white shadow'
-              : 'bg-white/80 text-emerald-700 border-2 border-emerald-200'
-          }`}
-        >
-          🐿️ Copy-Me Stage
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            audioEngine.playSfx('pop');
-            setMode('teacher');
-            setBuddyMood('idle');
-          }}
-          className={`px-5 py-2 rounded-full font-extrabold text-sm sm:text-base transition ${
-            mode === 'teacher'
-              ? 'bg-sky-500 text-white shadow'
-              : 'bg-white/80 text-sky-700 border-2 border-sky-200'
-          }`}
-        >
-          👑 Little Teacher
-        </button>
+      {/* Mode Switcher + Inline Pup Hero Switcher */}
+      <div className="flex flex-col items-center gap-2 px-4 mb-3">
+        <div className="flex justify-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              audioEngine.playSfx('pop');
+              setMode('stage');
+              setBuddyMood('idle');
+            }}
+            className={`px-5 py-2 rounded-full font-extrabold text-sm sm:text-base transition ${
+              mode === 'stage'
+                ? 'bg-blue-600 text-white shadow'
+                : 'bg-white/85 text-blue-700 border-2 border-blue-200'
+            }`}
+          >
+            🐾 Copy-Me Pup
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              audioEngine.playSfx('pop');
+              setMode('teacher');
+              setBuddyMood('idle');
+            }}
+            className={`px-5 py-2 rounded-full font-extrabold text-sm sm:text-base transition ${
+              mode === 'teacher'
+                ? 'bg-red-500 text-white shadow'
+                : 'bg-white/85 text-red-600 border-2 border-red-200'
+            }`}
+          >
+            👑 Pup Captain
+          </button>
+        </div>
+
+        <div className="flex flex-wrap justify-center gap-1.5">
+          {PUP_HEROES.map((h) => (
+            <button
+              key={h.id}
+              type="button"
+              onClick={() => {
+                audioEngine.playSfx('pop');
+                onSelectHero(h.id);
+              }}
+              className={`px-2.5 py-1 rounded-full text-xs font-black border-2 transition ${
+                hero === h.id
+                  ? 'bg-amber-300 text-blue-950 border-white shadow scale-105'
+                  : 'bg-white/80 text-slate-600 border-slate-200'
+              }`}
+            >
+              {h.emoji} {h.name}
+            </button>
+          ))}
+        </div>
       </div>
 
       <main className="flex-1 w-full max-w-3xl mx-auto px-4 flex flex-col items-center justify-center gap-4">
@@ -280,9 +311,10 @@ export const SentenceStageGame: React.FC<SentenceStageGameProps> = ({
                   }}
                 >
                   <RainbowBuddy
+                    hero={hero}
                     mood={activeBuddyMood}
                     voiceLevel={voiceLevel}
-                    className="w-34 h-34 sm:w-40 sm:h-40"
+                    className="w-36 h-36 sm:w-44 sm:h-44"
                   />
                 </motion.button>
 
@@ -366,9 +398,10 @@ export const SentenceStageGame: React.FC<SentenceStageGameProps> = ({
             <div className="w-full rounded-[2.2rem] bg-gradient-to-b from-sky-100 to-white border-4 border-white shadow-lg p-5 flex flex-col sm:flex-row items-center justify-around gap-4">
               <div className="flex flex-col items-center gap-2">
                 <RainbowBuddy
+                  hero={hero}
                   mood={activeBuddyMood}
                   voiceLevel={voiceLevel}
-                  className="w-36 h-36 sm:w-40 sm:h-40"
+                  className="w-40 h-40 sm:w-44 sm:h-44"
                 />
                 <div className="px-5 py-2 rounded-full bg-white shadow border-2 border-sky-200 text-lg sm:text-xl font-black text-sky-700 text-center">
                   {teacherReply}
