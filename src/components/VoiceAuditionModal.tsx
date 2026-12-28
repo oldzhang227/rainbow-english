@@ -16,6 +16,36 @@ export interface VoiceOptionMeta {
 
 export const VOICE_CANDIDATES: VoiceOptionMeta[] = [
   {
+    id: 'steve_ryan',
+    num: 0,
+    title: '⭐ Steve风 A款 · 纯正英伦活力大叔 (Ryan)',
+    tag: '最贴近WOW English',
+    voiceId: 'en-GB-RyanNeural',
+    desc: '经典英式男声 + Steve招牌“Hello! Hello! Look! Brilliant!”戏剧停顿语调',
+    emoji: '🎩',
+    accent: 'border-red-400 bg-red-50/80 ring-2 ring-red-200',
+  },
+  {
+    id: 'steve_william',
+    num: 0,
+    title: '⭐ Steve风 B款 · 超拟人幽默大叔 (William)',
+    tag: '新一代大模型',
+    voiceId: 'en-AU-WilliamMultilingualNeural',
+    desc: '微软最新超拟人英联邦活泼男声，声音饱满自然有感染力、极像真人互动大叔',
+    emoji: '🎬',
+    accent: 'border-orange-400 bg-orange-50/80 ring-2 ring-orange-200',
+  },
+  {
+    id: 'steve_oliver',
+    num: 0,
+    title: '⭐ Steve风 C款 · 温暖英伦故事大叔 (Oliver)',
+    tag: '亲切英式',
+    voiceId: 'en-GB-OliverNeural',
+    desc: '温柔清晰的标准英式男声，语速舒服、特别适合带着 3-4 岁宝宝慢慢跟读',
+    emoji: '🫖',
+    accent: 'border-emerald-400 bg-emerald-50/80 ring-2 ring-emerald-200',
+  },
+  {
     id: 'ava',
     num: 1,
     title: '1号 · 温暖绘本外教姐姐',
@@ -123,7 +153,7 @@ export const VoiceAuditionModal: React.FC<VoiceAuditionModalProps> = ({ onClose 
           <div className="flex items-center gap-2.5">
             <Headphones className="w-6 h-6" />
             <div>
-              <h2 className="text-lg sm:text-xl font-black">🎙️ 6 款配音试听对比（零失真原声）</h2>
+              <h2 className="text-lg sm:text-xl font-black">🎩 配音试听对比（置顶 3 款 WOW English 英伦大叔风）</h2>
               <p className="text-xs text-white/90 font-semibold">
                 点下面按钮试听对比，告诉我您喜欢几号（也可以“2款混搭”，例如姐姐提问 + 童声回答）！
               </p>
