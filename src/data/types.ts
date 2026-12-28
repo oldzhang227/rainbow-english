@@ -146,6 +146,7 @@ export interface AppProgress {
   childName: string;
   stars: number;
   sessionsCompleted: number;
+  completedSteps: string[];
   unlockedStickers: string[];
   stickerPlacements: Record<string, { x: number; y: number }>;
   mastery: Record<string, ItemMastery>;

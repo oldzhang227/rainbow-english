@@ -8,10 +8,13 @@ import { VocabArt } from '../components/illustrations/VocabArt';
 import { GameHeader } from '../components/GameHeader';
 import { RoundCompleteModal } from '../components/RoundCompleteModal';
 
+import type { BuddyMood } from '../components/illustrations/RainbowBuddy';
+
 interface MagicCurtainGameProps {
   week: WeekUnit;
   mastery: Record<string, ItemMastery>;
   highWinRateMode: boolean;
+  onCelebrate?: (headline: string, subline?: string, mood?: BuddyMood, emoji?: string) => void;
   onRecordResult: (itemId: string, wasCorrect: boolean) => void;
   onCompleteRound: (stars: number) => StickerDef | null;
   onBack: () => void;
@@ -28,6 +31,7 @@ export const MagicCurtainGame: React.FC<MagicCurtainGameProps> = ({
   week,
   mastery,
   highWinRateMode,
+  onCelebrate,
   onRecordResult,
   onCompleteRound,
   onBack,
@@ -105,8 +109,9 @@ export const MagicCurtainGame: React.FC<MagicCurtainGameProps> = ({
     if (picked.id === missingTarget.id) {
       setPhase('reveal');
       setRevealedItem(missingTarget);
-      audioEngine.playSfx('star');
+      audioEngine.playSfx('fanfare');
       onRecordResult(missingTarget.id, true);
+      onCelebrate?.('MAGIC STAR!!', `${missingTarget.word.toUpperCase()}!`, 'jump', '✨');
       await audioEngine.play(missingTarget.yesConfirmKey);
       setTimeout(advanceRound, 600);
     } else {
@@ -129,6 +134,7 @@ export const MagicCurtainGame: React.FC<MagicCurtainGameProps> = ({
 
     if (win) {
       audioEngine.playSfx('cheer');
+      onCelebrate?.('YOU GUESSED IT!!', `${actual.word.toUpperCase()}!`, 'happy', '🎁');
       await audioEngine.play(actual.yesConfirmKey);
     } else {
       audioEngine.playSfx('magic');

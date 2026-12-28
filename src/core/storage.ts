@@ -29,6 +29,7 @@ export function createInitialProgress(initialBoostIds: string[]): AppProgress {
     childName: 'Mingze',
     stars: 0,
     sessionsCompleted: 0,
+    completedSteps: [],
     unlockedStickers: ['sticker-tree'],
     stickerPlacements: {
       'sticker-tree': { x: 18, y: 58 },
@@ -61,6 +62,7 @@ export function loadProgress(initialBoostIds: string[]): AppProgress {
         ...base.mastery,
         ...(parsed.mastery ?? {}),
       },
+      completedSteps: parsed.completedSteps ?? [],
       unlockedStickers: parsed.unlockedStickers ?? base.unlockedStickers,
       stickerPlacements: parsed.stickerPlacements ?? base.stickerPlacements,
       customWords: parsed.customWords ?? [],

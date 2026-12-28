@@ -11,6 +11,7 @@ import { RoundCompleteModal } from '../components/RoundCompleteModal';
 
 interface ContrastActionGameProps {
   hero: PupHeroId;
+  onCelebrate?: (headline: string, subline?: string, mood?: BuddyMood, emoji?: string) => void;
   onRecordResult: (itemId: string, wasCorrect: boolean) => void;
   onCompleteRound: (stars: number) => StickerDef | null;
   onBack: () => void;
@@ -39,6 +40,7 @@ const STEPS: ParadeStep[] = [
  */
 export const ContrastActionGame: React.FC<ContrastActionGameProps> = ({
   hero,
+  onCelebrate,
   onRecordResult,
   onCompleteRound,
   onBack,
@@ -88,6 +90,12 @@ export const ContrastActionGame: React.FC<ContrastActionGameProps> = ({
         lockRef.current = true;
         setCelebrating(true);
         onRecordResult(step.targetItemId, true);
+        onCelebrate?.(
+          step.mode === 'stop' ? 'SUPER FREEZE!!' : step.mode === 'fast' ? 'TURBO ZOOM!!' : 'PAWSOME SLOW!!',
+          step.label,
+          step.buddyMood,
+          step.mode === 'stop' ? '❄️' : step.mode === 'fast' ? '🔥' : '🐌',
+        );
 
         try {
           confetti({ particleCount: 45, spread: 70, origin: { y: 0.6 } });

@@ -9,8 +9,13 @@ import { audioEngine } from './core/audioEngine';
 import {
   PUP_HEROES,
   RainbowBuddy,
+  type BuddyMood,
   type PupHeroId,
 } from './components/illustrations/RainbowBuddy';
+import {
+  CelebrationBurstOverlay,
+  type CelebrationBurstData,
+} from './components/CelebrationBurstOverlay';
 import { PupWorldBackdrop } from './components/illustrations/PupWorldBackdrop';
 import { IosInstallPrompt } from './components/IosInstallPrompt';
 import { HomeIsland, type GameRoute } from './pages/HomeIsland';
@@ -29,6 +34,15 @@ export const App: React.FC = () => {
   const [audioReady, setAudioReady] = useState(false);
   const [route, setRoute] = useState<'home' | GameRoute>('home');
   const [showBreakModal, setShowBreakModal] = useState(false);
+  const [burst, setBurst] = useState<CelebrationBurstData | null>(null);
+
+  const triggerCelebrate = (headline: string, subline?: string, mood: BuddyMood = 'happy', emoji = '⭐') => {
+    const id = Date.now();
+    setBurst({ id, headline, subline, mood, emoji });
+    setTimeout(() => {
+      setBurst((curr) => (curr && curr.id === id ? null : curr));
+    }, 1150);
+  };
 
   useEffect(() => {
     saveProgress(progress);
@@ -55,17 +69,21 @@ export const App: React.FC = () => {
     setProgress((prev) => recordAttempt(prev, itemId, wasCorrect));
   };
 
-  const handleCompleteRound = (stars: number): StickerDef | null => {
+  const handleCompleteRound = (stars: number, stepId?: string): StickerDef | null => {
     let newlyUnlocked: StickerDef | null = null;
     setProgress((prev) => {
       const locked = ACTIVE_WEEK.stickers.filter((s) => !prev.unlockedStickers.includes(s.id));
       if (locked.length > 0) {
         newlyUnlocked = locked[0];
       }
+      const prevSteps = prev.completedSteps ?? [];
+      const nextSteps =
+        stepId && !prevSteps.includes(stepId) ? [...prevSteps, stepId] : prevSteps;
       return {
         ...prev,
         stars: prev.stars + stars,
         sessionsCompleted: prev.sessionsCompleted + 1,
+        completedSteps: nextSteps,
         unlockedStickers: newlyUnlocked
           ? [...prev.unlockedStickers, newlyUnlocked.id]
           : prev.unlockedStickers,
@@ -178,8 +196,9 @@ export const App: React.FC = () => {
           week={ACTIVE_WEEK}
           mastery={progress.mastery}
           settings={progress.settings}
+          onCelebrate={triggerCelebrate}
           onRecordResult={handleRecordResult}
-          onCompleteRound={handleCompleteRound}
+          onCompleteRound={(s) => handleCompleteRound(s, 'w5-step-1-whack')}
           onBack={() => setRoute('home')}
         />
       )}
@@ -189,8 +208,9 @@ export const App: React.FC = () => {
           week={ACTIVE_WEEK}
           mastery={progress.mastery}
           highWinRateMode={progress.settings.highWinRateMode}
+          onCelebrate={triggerCelebrate}
           onRecordResult={handleRecordResult}
-          onCompleteRound={handleCompleteRound}
+          onCompleteRound={(s) => handleCompleteRound(s, 'w5-step-3-curtain')}
           onBack={() => setRoute('home')}
         />
       )}
@@ -198,8 +218,9 @@ export const App: React.FC = () => {
       {route === 'parade' && (
         <ContrastActionGame
           hero={selectedHero}
+          onCelebrate={triggerCelebrate}
           onRecordResult={handleRecordResult}
-          onCompleteRound={handleCompleteRound}
+          onCompleteRound={(s) => handleCompleteRound(s, 'w5-step-2-parade')}
           onBack={() => setRoute('home')}
         />
       )}
@@ -208,8 +229,9 @@ export const App: React.FC = () => {
         <PhonicsHuntGame
           phonics={ACTIVE_WEEK.phonics}
           settings={progress.settings}
+          onCelebrate={triggerCelebrate}
           onRecordResult={handleRecordResult}
-          onCompleteRound={handleCompleteRound}
+          onCompleteRound={(s) => handleCompleteRound(s, 'w5-step-4-phonics')}
           onBack={() => setRoute('home')}
         />
       )}
@@ -220,8 +242,9 @@ export const App: React.FC = () => {
           settings={progress.settings}
           hero={selectedHero}
           onSelectHero={setSelectedHero}
+          onCelebrate={triggerCelebrate}
           onRecordResult={handleRecordResult}
-          onCompleteRound={handleCompleteRound}
+          onCompleteRound={(s) => handleCompleteRound(s, 'w5-step-5-sentence')}
           onBack={() => setRoute('home')}
         />
       )}
@@ -246,6 +269,9 @@ export const App: React.FC = () => {
           onBack={() => setRoute('home')}
         />
       )}
+
+      {/* Global Full-Screen Exaggerated Celebration Overlay */}
+      <CelebrationBurstOverlay burst={burst} hero={selectedHero} />
 
       {/* Automatic iOS Safari / Android / Windows Add-to-Home-Screen prompt */}
       {route === 'home' && <IosInstallPrompt />}

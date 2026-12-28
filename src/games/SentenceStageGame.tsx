@@ -21,6 +21,7 @@ interface SentenceStageGameProps {
   settings: ParentSettings;
   hero: PupHeroId;
   onSelectHero: (hero: PupHeroId) => void;
+  onCelebrate?: (headline: string, subline?: string, mood?: BuddyMood, emoji?: string) => void;
   onRecordResult: (itemId: string, wasCorrect: boolean) => void;
   onCompleteRound: (stars: number) => StickerDef | null;
   onBack: () => void;
@@ -56,6 +57,7 @@ export const SentenceStageGame: React.FC<SentenceStageGameProps> = ({
   settings,
   hero,
   onSelectHero,
+  onCelebrate,
   onRecordResult,
   onCompleteRound,
   onBack,
@@ -156,6 +158,7 @@ export const SentenceStageGame: React.FC<SentenceStageGameProps> = ({
     if (nextRepeat >= 3) {
       audioEngine.playSfx('fanfare');
       setSpokeBanner('🌈 MEGA 3x GIANT HERO!!');
+      onCelebrate?.('MEGA 3X STAR!!', current.answerText, mood, '🌟');
       try {
         confetti({
           particleCount: 110,
@@ -171,11 +174,13 @@ export const SentenceStageGame: React.FC<SentenceStageGameProps> = ({
     } else if (nextRepeat === 2) {
       audioEngine.playSfx('slide_up');
       setSpokeBanner(res.keywordMatched ? '🌟 SUPER MATCH!! ONE LAST GIANT SHOUT!!' : '🔥 2x!! ONE LAST MEGA GIANT SHOUT!!');
+      onCelebrate?.('SUPER LOUD!!', '1 More Time!!', 'jump', '🔥');
       await audioEngine.play('speak_more_2');
       setBuddyMood('idle');
     } else {
       audioEngine.playSfx('boing');
       setSpokeBanner(res.keywordMatched ? '🌟 SUPER MATCH!! SHOUT IT LOUDER!' : '🎉 AWESOME!! SHOUT IT AGAIN LOUDER!');
+      onCelebrate?.('GREAT VOICE!!', current.answerText, mood, '🎤');
       await audioEngine.play('speak_more_1');
       setBuddyMood('idle');
     }

@@ -1,7 +1,7 @@
 import React, { useRef, useState } from 'react';
 import confetti from 'canvas-confetti';
 import { motion } from 'framer-motion';
-import { Award, Lock, Play, Settings, Shield, Star } from 'lucide-react';
+import { Award, Check, Lock, Play, Settings, Shield, Star, Trophy } from 'lucide-react';
 import type { AppProgress, WeekUnit } from '../data/types';
 import { STAGE_1_ROADMAP } from '../data/weeks/roadmap';
 import { audioEngine } from '../core/audioEngine';
@@ -21,6 +21,80 @@ export type GameRoute =
   | 'stickers'
   | 'parent';
 
+export interface LinearMissionStep {
+  stepId: string;
+  stepNum: number;
+  route: GameRoute;
+  emoji: string;
+  title: string;
+  subtitle: string;
+  color: string;
+  ring: string;
+  offsetClass: string;
+}
+
+/**
+ * Pedagogically ordered linear quest path for Week 5:
+ * 1. Listen & Tap -> 2. Move & Freeze -> 3. Memory & Rhythm -> 4. Phonics T/t -> 5. Speak & Command!
+ */
+export const WEEK5_LINEAR_STEPS: LinearMissionStep[] = [
+  {
+    stepId: 'w5-step-1-whack',
+    stepNum: 1,
+    route: 'whack',
+    emoji: '🔨',
+    title: '1. Listen & Tap',
+    subtitle: 'Kick · Play · Carry · Fly',
+    color: 'from-rose-400 to-pink-500',
+    ring: 'ring-rose-300',
+    offsetClass: '-translate-x-8 sm:-translate-x-16',
+  },
+  {
+    stepId: 'w5-step-2-parade',
+    stepNum: 2,
+    route: 'parade',
+    emoji: '🚓',
+    title: '2. Fast · Slow · Stop!',
+    subtitle: 'Rescue Patrol Dash',
+    color: 'from-emerald-400 to-teal-500',
+    ring: 'ring-emerald-300',
+    offsetClass: 'translate-x-10 sm:translate-x-20',
+  },
+  {
+    stepId: 'w5-step-3-curtain',
+    stepNum: 3,
+    route: 'curtain',
+    emoji: '🎪',
+    title: '3. Magic Theater',
+    subtitle: "What's missing? · Rhythm",
+    color: 'from-violet-400 to-purple-600',
+    ring: 'ring-violet-300',
+    offsetClass: '-translate-x-10 sm:-translate-x-20',
+  },
+  {
+    stepId: 'w5-step-4-phonics',
+    stepNum: 4,
+    route: 'phonics',
+    emoji: '🔍',
+    title: '4. Letter T/t Hunt',
+    subtitle: 'Big T · Small t · /t/ Chest',
+    color: 'from-amber-400 to-orange-500',
+    ring: 'ring-amber-300',
+    offsetClass: 'translate-x-8 sm:translate-x-16',
+  },
+  {
+    stepId: 'w5-step-5-sentence',
+    stepNum: 5,
+    route: 'sentence',
+    emoji: '🎤',
+    title: '5. Shout & Captain!',
+    subtitle: 'I Can! · Grow Giant Mic',
+    color: 'from-blue-500 to-cyan-500',
+    ring: 'ring-sky-300',
+    offsetClass: 'translate-x-0',
+  },
+];
+
 interface HomeIslandProps {
   week: WeekUnit;
   progress: AppProgress;
@@ -28,53 +102,6 @@ interface HomeIslandProps {
   onSelectHero: (hero: PupHeroId) => void;
   onNavigate: (route: GameRoute) => void;
 }
-
-const GAME_CARDS: Array<{
-  route: GameRoute;
-  emoji: string;
-  title: string;
-  subtitle: string;
-  gradient: string;
-  badge?: string;
-}> = [
-  {
-    route: 'sentence',
-    emoji: '🐾',
-    title: 'Talking Pup Stage',
-    subtitle: 'Squeaky Echo · Repeat 3x!',
-    gradient: 'from-blue-500 via-sky-500 to-cyan-400',
-    badge: 'FUN VOICE',
-  },
-  {
-    route: 'phonics',
-    emoji: '🔍',
-    title: 'T / t Rescue Hunt',
-    subtitle: 'Pop Big T · Open /t/ Chest',
-    gradient: 'from-amber-400 via-orange-500 to-red-500',
-    badge: 'STAR MISSION',
-  },
-  {
-    route: 'whack',
-    emoji: '🔨',
-    title: 'Pup Paw Hammer',
-    subtitle: 'BONK! Kick · Play · Carry',
-    gradient: 'from-rose-500 to-pink-500',
-  },
-  {
-    route: 'parade',
-    emoji: '🚓',
-    title: 'Rescue Patrol Dash',
-    subtitle: 'Turbo Fast · Slow · Freeze!',
-    gradient: 'from-emerald-500 to-teal-500',
-  },
-  {
-    route: 'curtain',
-    emoji: '🎪',
-    title: 'Magic Theater Box',
-    subtitle: "What's missing? · Rhythm",
-    gradient: 'from-violet-500 to-purple-600',
-  },
-];
 
 const GIGGLE_KEYS = ['buddy_giggle_1', 'buddy_giggle_2', 'buddy_giggle_3'];
 
@@ -88,7 +115,13 @@ export const HomeIsland: React.FC<HomeIslandProps> = ({
   const [holdingParent, setHoldingParent] = useState(false);
   const [buddyMood, setBuddyMood] = useState<BuddyMood>('idle');
   const [giggleCount, setGiggleCount] = useState(0);
+  const [lockedNotice, setLockedNotice] = useState<string | null>(null);
   const holdTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const completed = progress.completedSteps ?? [];
+  const nextStep =
+    WEEK5_LINEAR_STEPS.find((s) => !completed.includes(s.stepId)) ?? WEEK5_LINEAR_STEPS[0];
+  const chapterComplete = WEEK5_LINEAR_STEPS.every((s) => completed.includes(s.stepId));
 
   const startHold = () => {
     setHoldingParent(true);
@@ -114,8 +147,8 @@ export const HomeIsland: React.FC<HomeIslandProps> = ({
     void audioEngine.play(key);
     try {
       confetti({
-        particleCount: 28,
-        spread: 55,
+        particleCount: 30,
+        spread: 60,
         origin: { x: 0.72, y: 0.3 },
         colors: ['#2563EB', '#EF4444', '#FACC15', '#EC4899'],
       });
@@ -126,8 +159,8 @@ export const HomeIsland: React.FC<HomeIslandProps> = ({
   };
 
   return (
-    <div className="min-h-[100dvh] flex flex-col pb-16">
-      {/* Top bar */}
+    <div className="min-h-[100dvh] flex flex-col pb-20">
+      {/* Top Bar */}
       <header className="w-full max-w-4xl mx-auto px-4 pt-4 pb-2 flex items-center justify-between">
         <div className="flex items-center gap-2.5">
           <div className="px-4 py-2 rounded-full bg-white/95 shadow border-2 border-amber-300 flex items-center gap-2">
@@ -170,19 +203,82 @@ export const HomeIsland: React.FC<HomeIslandProps> = ({
         </button>
       </header>
 
-      <main className="flex-1 w-full max-w-4xl mx-auto px-4 flex flex-col gap-5 pt-2">
-        {/* Hero Lookout Headquarters Banner */}
-        <section className="relative rounded-[2.4rem] bg-gradient-to-br from-blue-600 via-blue-500 to-red-500 p-5 sm:p-7 text-white shadow-2xl border-4 border-white overflow-hidden">
+      <main className="flex-1 w-full max-w-4xl mx-auto px-4 flex flex-col gap-5 pt-1">
+        {/* 1. CHAPTER DIRECTORY (章节目录栏) */}
+        <section className="rounded-[2rem] bg-white/90 backdrop-blur border-2 border-white shadow-md p-3.5 sm:p-4">
+          <div className="flex items-center justify-between mb-2.5 px-1">
+            <span className="text-xs sm:text-sm font-black uppercase tracking-wider text-blue-800">
+              📚 Chapter Directory
+            </span>
+            <span className="text-xs font-extrabold text-amber-700 bg-amber-100 px-2.5 py-0.5 rounded-full">
+              Ch.{week.weekNumber}: {completed.length}/{WEEK5_LINEAR_STEPS.length} Steps
+            </span>
+          </div>
+
+          <div className="flex gap-2.5 overflow-x-auto pb-1">
+            {STAGE_1_ROADMAP.map((ch) => {
+              const isActive = ch.weekNumber === week.weekNumber;
+              return (
+                <button
+                  key={ch.weekNumber}
+                  type="button"
+                  onClick={() => {
+                    if (ch.ready) {
+                      setLockedNotice(null);
+                      audioEngine.playSfx('pop');
+                    } else {
+                      audioEngine.playSfx('gentle');
+                      setLockedNotice(`Chapter ${ch.weekNumber} (${ch.themeEmoji} ${ch.themeLabel}) coming soon!`);
+                      setTimeout(() => setLockedNotice(null), 2600);
+                    }
+                  }}
+                  className={`shrink-0 w-36 rounded-2xl p-2.5 border-2 text-left transition flex flex-col gap-0.5 ${
+                    isActive
+                      ? 'bg-gradient-to-br from-blue-600 to-blue-500 text-white border-amber-300 shadow-md scale-[1.02]'
+                      : 'bg-slate-50 text-slate-600 border-slate-200 opacity-75 hover:opacity-95'
+                  }`}
+                >
+                  <div className="flex items-center justify-between text-[11px] font-black">
+                    <span>CH.{ch.weekNumber}</span>
+                    {ch.ready ? (
+                      <span className="px-1.5 py-0.5 rounded bg-amber-300 text-blue-950 text-[10px]">
+                        NOW
+                      </span>
+                    ) : (
+                      <Lock className="w-3 h-3 opacity-60" />
+                    )}
+                  </div>
+                  <div className="text-xs font-black truncate">{ch.titleEn}</div>
+                  <div
+                    className={`text-[11px] font-bold flex items-center gap-1 ${
+                      isActive ? 'text-amber-200' : 'text-amber-700'
+                    }`}
+                  >
+                    <span>{ch.themeEmoji}</span>
+                    <span className="truncate">{ch.themeLabel}</span>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+
+          {lockedNotice && (
+            <div className="mt-2 text-center text-xs font-extrabold text-amber-700 bg-amber-50 rounded-xl py-1.5 px-3">
+              ✨ {lockedNotice}
+            </div>
+          )}
+        </section>
+
+        {/* 2. ACTIVE CHAPTER HERO HEADER + QUICK CONTINUE CTA */}
+        <section className="relative rounded-[2.4rem] bg-gradient-to-br from-blue-600 via-blue-500 to-red-500 p-5 sm:p-6 text-white shadow-xl border-4 border-white overflow-hidden">
           <div className="flex flex-col sm:flex-row items-center justify-between gap-4 relative z-10">
             <div className="flex flex-col items-center sm:items-start text-center sm:text-left gap-2">
-              <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-amber-400 text-blue-950 text-xs sm:text-sm font-black tracking-wide shadow">
+              <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-amber-300 text-blue-950 text-xs sm:text-sm font-black tracking-wide shadow">
                 <Shield className="w-4 h-4 fill-blue-900" />
-                <span>WEEK {week.weekNumber} · RESCUE PUP SQUAD</span>
+                <span>CHAPTER {week.weekNumber} · {week.titleEn.toUpperCase()}</span>
               </div>
-              <h1 className="text-3xl sm:text-4xl font-black drop-shadow-sm">{week.titleEn}</h1>
-              <p className="text-white/95 font-bold text-base sm:text-lg">{week.subtitleEn}</p>
 
-              {/* Selectable Rescue Pup Squad + Monkey King Sneak Peek! */}
+              {/* Selectable Hero Squad Bar */}
               <div className="flex flex-wrap items-center justify-center sm:justify-start gap-1.5 pt-1">
                 {PUP_HEROES.map((h) => {
                   const active = selectedHero === h.id;
@@ -197,7 +293,7 @@ export const HomeIsland: React.FC<HomeIslandProps> = ({
                         setBuddyMood('happy');
                         setTimeout(() => setBuddyMood('idle'), 650);
                       }}
-                      className={`px-3 py-1.5 rounded-full text-xs font-black flex items-center gap-1 transition border-2 ${
+                      className={`px-3 py-1 rounded-full text-xs font-black flex items-center gap-1 transition border-2 ${
                         active
                           ? 'bg-amber-300 text-slate-900 border-white shadow-md scale-105'
                           : 'bg-white/20 text-white border-white/40 hover:bg-white/30'
@@ -213,14 +309,18 @@ export const HomeIsland: React.FC<HomeIslandProps> = ({
               <motion.button
                 type="button"
                 whileTap={{ scale: 0.94 }}
+                animate={{ scale: [1, 1.04, 1] }}
+                transition={{ duration: 1.6, repeat: Infinity }}
                 onClick={() => {
                   audioEngine.playSfx('fanfare');
-                  onNavigate('sentence');
+                  onNavigate(nextStep.route);
                 }}
                 className="mt-2 inline-flex items-center gap-2.5 px-7 py-3.5 rounded-full bg-amber-300 text-blue-950 font-black text-xl shadow-lg border-2 border-white"
               >
                 <Play className="w-6 h-6 fill-blue-950" />
-                <span>Pup Mission Go!</span>
+                <span>
+                  {chapterComplete ? 'Replay Chapter!' : `Go! Step ${nextStep.stepNum}`}
+                </span>
               </motion.button>
             </div>
 
@@ -228,10 +328,10 @@ export const HomeIsland: React.FC<HomeIslandProps> = ({
               type="button"
               whileTap={{ scale: 0.9 }}
               onClick={handleTickleBuddy}
-              aria-label="Tickle Rescue Pup"
+              aria-label="Tickle Hero"
               className="flex flex-col items-center shrink-0"
             >
-              <RainbowBuddy hero={selectedHero} mood={buddyMood} className="w-40 h-40 sm:w-48 sm:h-48" />
+              <RainbowBuddy hero={selectedHero} mood={buddyMood} className="w-36 h-36 sm:w-44 sm:h-44" />
               <span className="text-xs font-black bg-white/25 backdrop-blur-sm px-3 py-0.5 rounded-full -mt-1">
                 Tap me! 🐾
               </span>
@@ -239,70 +339,102 @@ export const HomeIsland: React.FC<HomeIslandProps> = ({
           </div>
         </section>
 
-        {/* 5 Interactive Rescue Missions Grid */}
-        <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {GAME_CARDS.map((card, i) => (
-            <motion.button
-              key={card.route}
-              type="button"
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: i * 0.05 }}
-              whileTap={{ scale: 0.94 }}
-              onClick={() => {
-                audioEngine.playSfx('boing');
-                onNavigate(card.route);
-              }}
-              className={`relative card-tactile rounded-[2rem] bg-gradient-to-br ${card.gradient} p-5 border-4 border-white text-left text-white flex items-center sm:flex-col sm:items-start gap-4`}
-            >
-              {card.badge && (
-                <span className="absolute top-3 right-3 px-2.5 py-0.5 rounded-full bg-amber-300 text-blue-950 text-xs font-black shadow">
-                  🐾 {card.badge}
-                </span>
-              )}
-              <div className="w-16 h-16 rounded-2xl bg-white/25 backdrop-blur-sm flex items-center justify-center text-4xl shrink-0">
-                {card.emoji}
-              </div>
-              <div>
-                <div className="text-2xl font-black leading-tight">{card.title}</div>
-                <div className="text-white/95 font-bold text-sm mt-1">{card.subtitle}</div>
-              </div>
-            </motion.button>
-          ))}
-        </section>
-
-        {/* Multi-Theme Stage 1 Adventure Map (Rescue Pups + Monkey King Journey West!) */}
-        <section className="rounded-[2rem] bg-white/85 backdrop-blur-sm border-2 border-white shadow-md p-4 sm:p-5">
-          <div className="text-sm font-black uppercase tracking-wider text-blue-800 mb-3">
-            🗺️ Hero Adventure Map (Different Hero Every Chapter!)
+        {/* 3. LINEAR WINDING STEPPING-STONE LEARNING PATH (线性闯关路线) */}
+        <section className="relative rounded-[2.4rem] bg-white/85 backdrop-blur border-4 border-white shadow-xl px-4 py-8 flex flex-col items-center">
+          <div className="text-sm sm:text-base font-black uppercase tracking-wider text-blue-800 mb-6 flex items-center gap-2">
+            <span>🗺️ Chapter {week.weekNumber} Quest Path</span>
+            <span className="text-xs px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700">
+              Follow Steps 1 → 5!
+            </span>
           </div>
-          <div className="flex gap-3 overflow-x-auto pb-2">
-            {STAGE_1_ROADMAP.map((item) => (
-              <div
-                key={item.weekNumber}
-                className={`shrink-0 w-40 rounded-2xl p-3 border-2 flex flex-col gap-1 ${
-                  item.ready
-                    ? 'bg-blue-50 border-blue-400 shadow-sm'
-                    : 'bg-slate-50/90 border-slate-200 opacity-75'
-                }`}
-              >
-                <div className="flex items-center justify-between text-xs font-black">
-                  <span className={item.ready ? 'text-blue-700' : 'text-slate-400'}>
-                    WEEK {item.weekNumber}
-                  </span>
-                  {item.ready ? (
-                    <span className="text-emerald-600">PLAY</span>
-                  ) : (
-                    <Lock className="w-3.5 h-3.5 text-slate-400" />
+
+          <div className="relative w-full max-w-md flex flex-col items-center gap-7">
+            {/* Vertical dashed adventure trail line */}
+            <div className="absolute top-10 bottom-14 left-1/2 -translate-x-1/2 w-2 border-l-4 border-dashed border-amber-300 pointer-events-none" />
+
+            {WEEK5_LINEAR_STEPS.map((step) => {
+              const isDone = completed.includes(step.stepId);
+              const isCurrent = nextStep.stepId === step.stepId && !chapterComplete;
+
+              return (
+                <div
+                  key={step.stepId}
+                  className={`relative z-10 flex items-center gap-4 ${step.offsetClass}`}
+                >
+                  {/* Animated "NEXT!" pulsing beacon for current linear step */}
+                  {isCurrent && (
+                    <motion.div
+                      animate={{ y: [0, -7, 0] }}
+                      transition={{ duration: 0.9, repeat: Infinity }}
+                      className="absolute -top-7 left-6 px-3 py-0.5 rounded-full bg-red-500 text-white font-black text-xs shadow-md border-2 border-white"
+                    >
+                      START HERE! 👇
+                    </motion.div>
                   )}
+
+                  <motion.button
+                    type="button"
+                    whileTap={{ scale: 0.91 }}
+                    animate={isCurrent ? { scale: [1, 1.06, 1] } : undefined}
+                    transition={isCurrent ? { duration: 1.5, repeat: Infinity } : undefined}
+                    onClick={() => {
+                      audioEngine.playSfx('boing');
+                      onNavigate(step.route);
+                    }}
+                    className={`relative card-tactile flex items-center gap-4 pl-3 pr-5 py-3 rounded-[2rem] bg-gradient-to-r ${step.color} border-4 border-white text-white shadow-xl ${
+                      isCurrent ? `ring-4 ${step.ring}` : ''
+                    }`}
+                  >
+                    {/* Step Circle Badge */}
+                    <div className="relative w-16 h-16 rounded-full bg-white/25 backdrop-blur-sm border-2 border-white flex items-center justify-center text-3xl shrink-0">
+                      <span>{step.emoji}</span>
+                      {isDone && (
+                        <span className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-emerald-500 border-2 border-white flex items-center justify-center shadow">
+                          <Check className="w-4 h-4 stroke-[3.5] text-white" />
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="text-left">
+                      <div className="text-lg sm:text-xl font-black leading-tight">{step.title}</div>
+                      <div className="text-white/95 font-bold text-xs sm:text-sm mt-0.5">
+                        {step.subtitle}
+                      </div>
+                      <div className="flex items-center gap-1 mt-1">
+                        {[1, 2, 3].map((n) => (
+                          <Star
+                            key={n}
+                            className={`w-4 h-4 ${
+                              isDone ? 'text-amber-300 fill-amber-300' : 'text-white/40 fill-white/15'
+                            }`}
+                          />
+                        ))}
+                      </div>
+                    </div>
+                  </motion.button>
                 </div>
-                <div className="text-sm font-extrabold text-slate-800 leading-snug">{item.titleEn}</div>
-                <div className="text-xs font-black text-amber-700 mt-auto flex items-center gap-1">
-                  <span>{item.themeEmoji}</span>
-                  <span>{item.themeLabel}</span>
-                </div>
-              </div>
-            ))}
+              );
+            })}
+
+            {/* Chapter Finish Trophy Node */}
+            <motion.button
+              type="button"
+              whileTap={{ scale: 0.92 }}
+              onClick={() => {
+                audioEngine.playSfx(chapterComplete ? 'fanfare' : 'pop');
+                onNavigate('stickers');
+              }}
+              className={`relative z-10 mt-2 px-7 py-4 rounded-[2rem] border-4 border-white shadow-xl flex items-center gap-3 font-black text-lg ${
+                chapterComplete
+                  ? 'bg-gradient-to-r from-amber-400 via-yellow-400 to-orange-400 text-blue-950'
+                  : 'bg-amber-50 text-amber-800 border-amber-200'
+              }`}
+            >
+              <Trophy className={`w-8 h-8 ${chapterComplete ? 'text-blue-950' : 'text-amber-500'}`} />
+              <span>
+                {chapterComplete ? '🏆 Chapter 5 Master! Open Badges!' : '🏆 Chapter 5 Badge Chest'}
+              </span>
+            </motion.button>
           </div>
         </section>
       </main>

@@ -10,10 +10,13 @@ import { MagicMicButton } from '../components/MagicMicButton';
 import { GameHeader } from '../components/GameHeader';
 import { RoundCompleteModal } from '../components/RoundCompleteModal';
 
+import type { BuddyMood } from '../components/illustrations/RainbowBuddy';
+
 interface WhackGameProps {
   week: WeekUnit;
   mastery: Record<string, ItemMastery>;
   settings: ParentSettings;
+  onCelebrate?: (headline: string, subline?: string, mood?: BuddyMood, emoji?: string) => void;
   onRecordResult: (itemId: string, wasCorrect: boolean) => void;
   onCompleteRound: (stars: number) => StickerDef | null;
   onBack: () => void;
@@ -40,6 +43,7 @@ export const WhackGame: React.FC<WhackGameProps> = ({
   week,
   mastery,
   settings,
+  onCelebrate,
   onRecordResult,
   onCompleteRound,
   onBack,
@@ -107,6 +111,7 @@ export const WhackGame: React.FC<WhackGameProps> = ({
       setBurstText(COMIC_BURSTS[roundIdx % COMIC_BURSTS.length]);
       audioEngine.playSfx('bonk');
       onRecordResult(target.id, mistakes === 0);
+      onCelebrate?.('PAWSOME!!', `${target.word.toUpperCase()}!`, 'happy', '💥');
 
       try {
         confetti({
@@ -140,6 +145,7 @@ export const WhackGame: React.FC<WhackGameProps> = ({
     if (!target) return;
     audioEngine.playSfx('fanfare');
     onRecordResult(target.id, true); // Bonus star for repeating out loud!
+    onCelebrate?.('GREAT VOICE!!', `"${target.word.toUpperCase()}!" +⭐`, 'jump', '🎤');
     await audioEngine.playRandomCheer();
     setTimeout(moveNextRound, 420);
   };

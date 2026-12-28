@@ -9,9 +9,12 @@ import { MagicMicButton } from '../components/MagicMicButton';
 import { GameHeader } from '../components/GameHeader';
 import { RoundCompleteModal } from '../components/RoundCompleteModal';
 
+import type { BuddyMood } from '../components/illustrations/RainbowBuddy';
+
 interface PhonicsHuntGameProps {
   phonics: PhonicsLesson;
   settings: ParentSettings;
+  onCelebrate?: (headline: string, subline?: string, mood?: BuddyMood, emoji?: string) => void;
   onRecordResult: (itemId: string, wasCorrect: boolean) => void;
   onCompleteRound: (stars: number) => StickerDef | null;
   onBack: () => void;
@@ -50,6 +53,7 @@ function shuffle<T>(arr: T[]): T[] {
 export const PhonicsHuntGame: React.FC<PhonicsHuntGameProps> = ({
   phonics,
   settings,
+  onCelebrate,
   onRecordResult,
   onCompleteRound,
   onBack,
@@ -148,6 +152,12 @@ export const PhonicsHuntGame: React.FC<PhonicsHuntGameProps> = ({
       const remainingTargets = bubbles.filter((x) => x.isTarget && !nextPopped.includes(x.id));
       if (remainingTargets.length === 0) {
         setLocked(true);
+        onCelebrate?.(
+          targetCase === 'upper' ? `BIG ${phonics.upper}!!` : `SMALL ${phonics.lower}!!`,
+          `${phonics.upper} says ${phonics.ipa}!`,
+          'happy',
+          '🫧',
+        );
         await audioEngine.playSequence(
           [targetCase === 'upper' ? phonics.bigAudioKey : phonics.smallAudioKey, phonics.phonemeAudioKey],
           160,
@@ -183,6 +193,7 @@ export const PhonicsHuntGame: React.FC<PhonicsHuntGameProps> = ({
         setDetectiveResult('chest');
         audioEngine.playSfx('coin');
         setTreasureWords((prev) => [...prev, currentExample.word]);
+        onCelebrate?.('TREASURE!!', `${currentExample.word.toUpperCase()} (${phonics.ipa})`, 'jump', '🧰');
         try {
           confetti({
             particleCount: 45,
@@ -405,6 +416,7 @@ export const PhonicsHuntGame: React.FC<PhonicsHuntGameProps> = ({
                       onSuccess={() => {
                         audioEngine.playSfx('fanfare');
                         onRecordResult(phonics.id, true);
+                        onCelebrate?.('SUPER SPEAKER!!', `"Tuh, ${currentExample.word}!" +⭐`, 'happy', '🎤');
                         setTimeout(advanceDetective, 400);
                       }}
                     />
