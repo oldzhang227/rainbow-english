@@ -1,9 +1,8 @@
 import React, { useRef, useState } from 'react';
 import confetti from 'canvas-confetti';
 import { motion } from 'framer-motion';
-import { Award, Check, Headphones, Lock, Play, Settings, Shield, Star, Trophy } from 'lucide-react';
+import { Award, Check, Lock, Play, Settings, Shield, Star, Trophy } from 'lucide-react';
 import type { AppProgress, WeekUnit } from '../data/types';
-import { VoiceAuditionModal } from '../components/VoiceAuditionModal';
 import { STAGE_1_ROADMAP } from '../data/weeks/roadmap';
 import { audioEngine } from '../core/audioEngine';
 import {
@@ -117,7 +116,6 @@ export const HomeIsland: React.FC<HomeIslandProps> = ({
   const [buddyMood, setBuddyMood] = useState<BuddyMood>('idle');
   const [giggleCount, setGiggleCount] = useState(0);
   const [lockedNotice, setLockedNotice] = useState<string | null>(null);
-  const [showAudition, setShowAudition] = useState(false);
   const holdTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const completed = progress.completedSteps ?? [];
@@ -186,34 +184,23 @@ export const HomeIsland: React.FC<HomeIslandProps> = ({
           </motion.button>
         </div>
 
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setShowAudition(true)}
-            className="flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-black bg-amber-300 text-blue-950 border-2 border-white shadow hover:brightness-105"
-          >
-            <Headphones className="w-4 h-4" />
-            <span>试听6款配音</span>
-          </button>
-
-          <button
-            type="button"
-            onPointerDown={startHold}
-            onPointerUp={cancelHold}
-            onPointerLeave={cancelHold}
-            onPointerCancel={cancelHold}
-            onClick={() => onNavigate('parent')}
-            className={`flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-bold transition ${
-              holdingParent
-                ? 'bg-blue-600 text-white scale-105'
-                : 'bg-white/85 text-slate-600 border border-slate-200 hover:bg-white'
-            }`}
-            title="Parent Center"
-          >
-            <Settings className="w-4 h-4" />
-            <span>Parent</span>
-          </button>
-        </div>
+        <button
+          type="button"
+          onPointerDown={startHold}
+          onPointerUp={cancelHold}
+          onPointerLeave={cancelHold}
+          onPointerCancel={cancelHold}
+          onClick={() => onNavigate('parent')}
+          className={`flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-bold transition ${
+            holdingParent
+              ? 'bg-blue-600 text-white scale-105'
+              : 'bg-white/85 text-slate-600 border border-slate-200 hover:bg-white'
+          }`}
+          title="Parent Center"
+        >
+          <Settings className="w-4 h-4" />
+          <span>Parent</span>
+        </button>
       </header>
 
       <main className="flex-1 w-full max-w-4xl mx-auto px-4 flex flex-col gap-5 pt-1">
@@ -451,8 +438,6 @@ export const HomeIsland: React.FC<HomeIslandProps> = ({
           </div>
         </section>
       </main>
-
-      {showAudition && <VoiceAuditionModal onClose={() => setShowAudition(false)} />}
     </div>
   );
 };

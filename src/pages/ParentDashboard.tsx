@@ -3,6 +3,7 @@ import {
   ArrowLeft,
   Download,
   Flame,
+  Headphones,
   Mic,
   RotateCcw,
   ShieldCheck,
@@ -10,6 +11,7 @@ import {
   Upload,
   Volume2,
 } from 'lucide-react';
+import { VoiceAuditionModal } from '../components/VoiceAuditionModal';
 import type { AppProgress, ParentSettings, WeekUnit } from '../data/types';
 import { getItemMastery, getMasteryLevel } from '../core/masteryEngine';
 import { audioEngine } from '../core/audioEngine';
@@ -57,6 +59,7 @@ export const ParentDashboard: React.FC<ParentDashboardProps> = ({
   const [customKeys, setCustomKeys] = useState<string[]>([]);
   const [recordingKey, setRecordingKey] = useState<string | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
+  const [showAudition, setShowAudition] = useState(false);
   const captureRef = useRef<ActiveCaptureHandle | null>(null);
 
   useEffect(() => {
@@ -360,9 +363,19 @@ export const ParentDashboard: React.FC<ParentDashboardProps> = ({
         {/* TAB 2: Voice Studio (Custom Parent Recording Override) */}
         {tab === 'voice' && (
           <div className="rounded-2xl bg-white border border-slate-200 p-4 flex flex-col gap-3">
-            <div className="text-sm text-slate-600 bg-sky-50 border border-sky-200 rounded-xl p-3">
-              <strong>🎙️ 家长自定义配音工坊：</strong>
-              所有词条已预置离线自然美音 MP3。您可以对任意词条（尤其是 <strong>/t/ 纯单音素</strong> 或孩子难发词）直接录下妈妈/爸爸或外教的示范发音，<strong>保存在本机离线生效，不上传公网</strong>。
+            <div className="text-sm text-slate-600 bg-sky-50 border border-sky-200 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <strong>🎙️ 家长自定义配音工坊（当前默认：Steve风英伦大叔 Ryan）：</strong>
+                可对任意词条（尤其是 <strong>/t/ 纯单音素</strong>）录下妈妈/爸爸的示范发音，本机离线生效。
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowAudition(true)}
+                className="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-300 text-blue-950 font-black text-xs shadow-sm"
+              >
+                <Headphones className="w-4 h-4" />
+                <span>对比其他备选音色</span>
+              </button>
             </div>
 
             <div className="divide-y divide-slate-100">
@@ -556,6 +569,7 @@ export const ParentDashboard: React.FC<ParentDashboardProps> = ({
           </div>
         )}
       </main>
+      {showAudition && <VoiceAuditionModal onClose={() => setShowAudition(false)} />}
     </div>
   );
 };

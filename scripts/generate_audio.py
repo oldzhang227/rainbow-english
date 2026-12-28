@@ -7,145 +7,146 @@ ROOT = Path(__file__).resolve().parent.parent
 AUDIO_DIR = ROOT / "public" / "audio" / "en"
 MANIFEST_PATH = ROOT / "src" / "data" / "audioManifest.ts"
 
-# Multi-character expressive voices for maximum cartoon contrast!
-VOICE_KID = "en-US-AnaNeural"       # Hyper-energetic cheerful cartoon kid/pup hero
-VOICE_STORY = "en-US-JennyNeural"   # Crisp, super-clear rhythmic phonics & teacher callout
-VOICE_GOOFY = "en-US-GuyNeural"     # Hilarious deep slow-motion / giant bear contrast
+# Chosen Hero Voice: WOW English Steve-style lively British Male (en-GB-RyanNeural)
+# Natural zero-distortion prosody engineered via expressive British phrasing, rising questions,
+# surprised interjections, and gentle pitch/rate contours (-5Hz .. +7Hz ONLY).
+VOICE_STEVE = "en-GB-RyanNeural"
 
 # Format: key -> (text, voice, rate, pitch)
 CLIPS: dict[str, tuple[str, str, str, str]] = {
-    # Core Week 5 vocabulary — ULTRA expressive, rhythmic, repeat-after-me!
-    "word_kick": ("BOOM! KICK! ... KICK! Say it loud: KICK!", VOICE_KID, "+8%", "+22Hz"),
-    "word_play": ("YIPPEE! PLAY! PLAY, PLAY, PLAY! Come on, say PLAY!", VOICE_KID, "+8%", "+22Hz"),
-    "word_carry": ("OOF! WHOA, SO HEAVY! CAR-RY! CAR-RY! Say it: CARRY!", VOICE_KID, "+0%", "+16Hz"),
-    "word_carry_slow": ("Car... ry! ... Car... ry! ... CARRY! Your turn!", VOICE_STORY, "-18%", "+12Hz"),
-    "word_fly": ("WHOOOOSH! FLAP, FLAP, FLAP! FLY!! Say FLY!", VOICE_KID, "+8%", "+24Hz"),
-    "word_fast": ("ZOOOOM! VROOOOM! FAST! FAST! SUPER FAST!!", VOICE_KID, "+22%", "+26Hz"),
-    "word_slow": ("SLOOOOOOW... MOOOOO-TION... SO... SLOOOOOOW!", VOICE_GOOFY, "-34%", "-18Hz"),
-    "word_tree": ("WHOA! LOOK UP! A GIANT GREEN TREE! TREE! Say TREE!", VOICE_KID, "+4%", "+20Hz"),
-    "word_jump": ("BOING! BOING! BOING! JUMP!! Ready? Shout JUMP!", VOICE_KID, "+10%", "+24Hz"),
-    "word_run": ("GO, GO, GO, GO, GO!! RUN! RUN! RUN!!", VOICE_KID, "+20%", "+24Hz"),
-    "word_walk": ("Stomp, stomp, step, step! WALK! Say WALK!", VOICE_KID, "-2%", "+16Hz"),
-    "word_stop": ("WHOAAA!! SCREEECH!! STOP!! FREEZE LIKE ICE!!", VOICE_KID, "+8%", "+26Hz"),
+    # Core Week 5 vocabulary — warm, curious, expressive British storyteller!
+    "word_kick": ("Ooh! Kick! Kick! Can you say... kick?", VOICE_STEVE, "+0%", "+5Hz"),
+    "word_play": ("Yay! Play! Let's play! Can you say... play?", VOICE_STEVE, "+0%", "+5Hz"),
+    "word_carry": ("Oof! Heavy! Carry! Can you say... carry?", VOICE_STEVE, "-4%", "+3Hz"),
+    "word_carry_slow": ("Listen closely! Car... ry! Car... ry! Carry! Now you try!", VOICE_STEVE, "-14%", "+2Hz"),
+    "word_fly": ("Whoa! Look up! Fly! Can you say... fly?", VOICE_STEVE, "+2%", "+6Hz"),
+    "word_fast": ("Ooh! Ready? Fast! Fast, fast, fast!", VOICE_STEVE, "+12%", "+7Hz"),
+    "word_slow": ("Shhh! Listen... slow... nice and slow!", VOICE_STEVE, "-20%", "-4Hz"),
+    "word_tree": ("Ooh, look! What a lovely tree! Can you say... tree?", VOICE_STEVE, "-2%", "+4Hz"),
+    "word_jump": ("Boing! Jump! Jump up high! Can you say... jump?", VOICE_STEVE, "+4%", "+6Hz"),
+    "word_run": ("Go, go, go! Run! Run! Can you say... run?", VOICE_STEVE, "+10%", "+6Hz"),
+    "word_walk": ("Step, step, step! Walk! Can you say... walk?", VOICE_STEVE, "-4%", "+2Hz"),
+    "word_stop": ("Whoa! Stop! Freeze! Don't move!", VOICE_STEVE, "+4%", "+7Hz"),
 
-    # Extra T/t phonics hunt words (super dramatic animal/object sounds!)
-    "word_tiger": ("ROAAAAR!! Tuh, tuh, TIGER!! Say TIGER!", VOICE_KID, "+2%", "+18Hz"),
-    "word_tomato": ("YUMMY! Tuh, tuh, TOMATO!! Say TOMATO!", VOICE_KID, "+2%", "+20Hz"),
-    "word_tall": ("WHOAAA! WAY UP HIGH! SO TALL!! TALL!", VOICE_KID, "-4%", "+22Hz"),
-    "word_cat": ("MEOOOW!! CAT! CAT! Say CAT!", VOICE_KID, "+4%", "+22Hz"),
-    "word_rabbit": ("HOP, HOP, BOING! RABBIT! RABBIT!", VOICE_KID, "+4%", "+22Hz"),
-    "word_water": ("SPLAAASH!! WATER! WATER!", VOICE_KID, "+2%", "+18Hz"),
-    "word_sit": ("PLOP!! SIT! SIT DOWN!", VOICE_KID, "+4%", "+18Hz"),
-    "word_the": ("The... the!", VOICE_STORY, "-14%", "+6Hz"),
-    "word_they": ("They... they!", VOICE_STORY, "-14%", "+6Hz"),
-    "word_this": ("This... this!", VOICE_STORY, "-14%", "+6Hz"),
+    # Extra T/t phonics hunt words
+    "word_tiger": ("Roar! Oh, look! A tiger! T, t, tiger!", VOICE_STEVE, "-2%", "+5Hz"),
+    "word_tomato": ("Mmm, yummy! A red tomato! T, t, tomato!", VOICE_STEVE, "-2%", "+5Hz"),
+    "word_tall": ("Whoa! Look way up! So tall! Tall!", VOICE_STEVE, "-4%", "+5Hz"),
+    "word_cat": ("Meow! Oh, a cute cat! Cat!", VOICE_STEVE, "-2%", "+5Hz"),
+    "word_rabbit": ("Hop, hop, hop! A fluffy rabbit! Rabbit!", VOICE_STEVE, "-2%", "+5Hz"),
+    "word_water": ("Splash! Oh! Water! Water!", VOICE_STEVE, "-2%", "+4Hz"),
+    "word_sit": ("Plop! Sit down! Sit!", VOICE_STEVE, "-2%", "+4Hz"),
+    "word_the": ("Listen... the... the!", VOICE_STEVE, "-12%", "+0Hz"),
+    "word_they": ("Listen... they... they!", VOICE_STEVE, "-12%", "+0Hz"),
+    "word_this": ("Listen... this... this!", VOICE_STEVE, "-12%", "+0Hz"),
 
-    # Whack-a-card prompts & MEGA-excited repeat-after-me confirmations!
-    "show_kick": ("OOH! Where is KICK?! Tap KICK, quick!", VOICE_KID, "+6%", "+20Hz"),
-    "yes_kick": ("BONK! BOOM!! KICK!! Now YOU shout it! One, two, three... KICK!", VOICE_KID, "+8%", "+22Hz"),
-    "show_play": ("AHA! Find PLAY!! Where is PLAY?!", VOICE_KID, "+6%", "+22Hz"),
-    "yes_play": ("YIPPEE!! PLAY!! Let's PLAY! Now YOU shout: PLAY!", VOICE_KID, "+8%", "+22Hz"),
-    "show_carry": ("OOF! Show me CARRY!! Who can CARRY?!", VOICE_KID, "+4%", "+20Hz"),
-    "yes_carry": ("BONK! OOF! YES!! CARRY! I can carry the box! Shout: CARRY!", VOICE_KID, "+6%", "+20Hz"),
-    "show_fly": ("WHEEE! Up in the sky! Show me FLY!!", VOICE_KID, "+8%", "+24Hz"),
-    "yes_fly": ("FLAP, FLAP, FLAP!! YES, FLY!! Now YOU say: FLY!", VOICE_KID, "+8%", "+24Hz"),
-    "show_fast": ("ZOOOOM! Quick, quick! Show me FAST!!", VOICE_KID, "+18%", "+26Hz"),
-    "yes_fast": ("VROOOOM!! SUPER FAST!! Now YOU shout: FAST!", VOICE_KID, "+18%", "+26Hz"),
-    "show_slow": ("Slooooow... where is... slooooow?!", VOICE_GOOFY, "-30%", "-16Hz"),
-    "yes_slow": ("HAHAHA! YES!! SLOOOOOW!! Now say it slow: SLOOOOW!", VOICE_KID, "-16%", "+10Hz"),
-    "show_tree": ("LOOK! Where is the GIANT TREE?! Tap the TREE!", VOICE_KID, "+6%", "+20Hz"),
-    "yes_tree": ("TA-DA!! IT'S A TREE!! Now YOU shout: TREE!", VOICE_KID, "+6%", "+20Hz"),
-    "show_jump": ("BOING, BOING!! Show me JUMP!!", VOICE_KID, "+10%", "+24Hz"),
-    "yes_jump": ("BOING!! YES, JUMP!! I can jump! Shout: JUMP!", VOICE_KID, "+10%", "+24Hz"),
-    "show_run": ("GO, GO, GO!! Show me RUN!!", VOICE_KID, "+18%", "+24Hz"),
-    "yes_run": ("ZOOOOM!! YES, RUN!! Shout: RUN!", VOICE_KID, "+16%", "+24Hz"),
-    "show_walk": ("Step, step, step! Show me WALK!", VOICE_KID, "+2%", "+18Hz"),
-    "yes_walk": ("YAY!! WALK!! Now YOU say: WALK!", VOICE_KID, "+6%", "+20Hz"),
+    # Whack-a-card prompts & Steve-style joyful confirmations!
+    "show_kick": ("Ooh, look! Where is kick? Can you tap kick?", VOICE_STEVE, "+0%", "+5Hz"),
+    "yes_kick": ("Brilliant! Kick! I can kick the ball! Come on, say it with me: Kick!", VOICE_STEVE, "+2%", "+6Hz"),
+    "show_play": ("Hello! Where is play? Can you find play?", VOICE_STEVE, "+0%", "+5Hz"),
+    "yes_play": ("Well done! Play! I can play! Now your turn! Say: Play!", VOICE_STEVE, "+2%", "+6Hz"),
+    "show_carry": ("Ooh! Who is carrying a box? Show me carry!", VOICE_STEVE, "-2%", "+4Hz"),
+    "yes_carry": ("Oof! Brilliant! Carry! I can carry the box! Say it with me: Carry!", VOICE_STEVE, "-2%", "+5Hz"),
+    "show_fly": ("Look up in the sky! Where is fly? Tap fly!", VOICE_STEVE, "+2%", "+6Hz"),
+    "yes_fly": ("Whoa! Amazing! Fly! Now you say it: Fly!", VOICE_STEVE, "+2%", "+6Hz"),
+    "show_fast": ("Quick, quick, quick! Show me fast!", VOICE_STEVE, "+10%", "+7Hz"),
+    "yes_fast": ("Zoom! Brilliant! Fast! Run fast! Say: Fast!", VOICE_STEVE, "+10%", "+7Hz"),
+    "show_slow": ("Shhh... where is... slow? Tap slow!", VOICE_STEVE, "-16%", "-3Hz"),
+    "yes_slow": ("Ha ha! Well done! Slow! Walk nice and slow! Say: Slow!", VOICE_STEVE, "-10%", "+2Hz"),
+    "show_tree": ("Ooh, look! Where is the green tree? Tap the tree!", VOICE_STEVE, "+0%", "+5Hz"),
+    "yes_tree": ("Brilliant! Yes! It's a big green tree! Say: Tree!", VOICE_STEVE, "+0%", "+5Hz"),
+    "show_jump": ("Boing, boing! Who can jump? Show me jump!", VOICE_STEVE, "+4%", "+6Hz"),
+    "yes_jump": ("Woohoo! Jump! I can jump! Come on, say: Jump!", VOICE_STEVE, "+4%", "+6Hz"),
+    "show_run": ("Go, go, go! Where is run? Show me run!", VOICE_STEVE, "+8%", "+6Hz"),
+    "yes_run": ("Brilliant! Run! I can run! Say: Run!", VOICE_STEVE, "+8%", "+6Hz"),
+    "show_walk": ("Step, step! Where is walk? Show me walk!", VOICE_STEVE, "-2%", "+4Hz"),
+    "yes_walk": ("Lovely! Walk! I can walk! Say: Walk!", VOICE_STEVE, "+0%", "+5Hz"),
 
-    # Magic Curtain & Rhythm Guess — super bouncy chant!
-    "whats_missing": ("ABRACADABRA!! PEEK-A-BOO!! Oh nooo, what's missing?!", VOICE_KID, "+8%", "+24Hz"),
-    "rhythm_kick_play": ("KICK or PLAY?! KICK or PLAY?! One, two, three, GUESS AWAY!!", VOICE_KID, "+10%", "+22Hz"),
-    "rhythm_carry_fly": ("CARRY or FLY?! CARRY or FLY?! One, two, three, GUESS AWAY!!", VOICE_KID, "+10%", "+22Hz"),
-    "rhythm_fast_slow": ("FAST or SLOW?! FAST or SLOW?! Tap the magic box to KNOW!!", VOICE_KID, "+10%", "+22Hz"),
-    "rhythm_tree_jump": ("TREE or JUMP?! TREE or JUMP?! Tap, tap, tap!!", VOICE_KID, "+10%", "+22Hz"),
-    "rhythm_carry_play": ("CARRY or PLAY?! CARRY or PLAY?! One, two, three, GUESS AWAY!!", VOICE_KID, "+10%", "+22Hz"),
+    # Magic Curtain & Rhythm Guess (theatrical Steve magic show!)
+    "whats_missing": ("Abracadabra! Peek-a-boo! Oh dear, what's missing? Can you guess?", VOICE_STEVE, "+2%", "+6Hz"),
+    "rhythm_kick_play": ("Ooh! Kick, or play? Kick, or play? Ready? Tap the magic box!", VOICE_STEVE, "+4%", "+6Hz"),
+    "rhythm_carry_fly": ("Hmm! Carry, or fly? Carry, or fly? Ready? Have a guess!", VOICE_STEVE, "+4%", "+6Hz"),
+    "rhythm_fast_slow": ("Ooh! Fast, or slow? Fast, or slow? Tap to see!", VOICE_STEVE, "+4%", "+6Hz"),
+    "rhythm_tree_jump": ("Tree, or jump? Tree, or jump? Come on, guess!", VOICE_STEVE, "+4%", "+6Hz"),
+    "rhythm_carry_play": ("Carry, or play? Carry, or play? One, two, three, tap!", VOICE_STEVE, "+4%", "+6Hz"),
 
-    # Fast / Slow / Stop Parade — EXTREME comedic contrast!
-    "cmd_run_fast": ("VROOOOM! ZOOOOM! RUN FAST!! Tap, tap, tap SUPER FAST!!", VOICE_KID, "+22%", "+26Hz"),
-    "cmd_walk_slow": ("Shhhhh... waaaalk... sloooooow... like a sleepy little snail!", VOICE_GOOFY, "-32%", "-16Hz"),
-    "cmd_jump_fast": ("BOING, BOING, BOING!! JUMP SUPER FAST!!", VOICE_KID, "+18%", "+24Hz"),
-    "cmd_run_to_tree": ("GO, GO, GO!! RUN SUPER FAST TO THE TREE!!", VOICE_KID, "+20%", "+26Hz"),
-    "cmd_stop": ("WHOAAA!! SCREEECH!! STOP!! FREEZE LIKE A FUNNY STATUE!!", VOICE_KID, "+8%", "+26Hz"),
-    "which_fast": ("ZOOOM! Which one is FAST?!", VOICE_KID, "+14%", "+22Hz"),
-    "which_slow": ("Slooooow... which one is sloooow?!", VOICE_GOOFY, "-26%", "-14Hz"),
+    # Fast / Slow / Stop Parade — warm theatrical British contrast!
+    "cmd_run_fast": ("Ready? Steady? Go! Run fast! Tap, tap, tap super fast!", VOICE_STEVE, "+12%", "+7Hz"),
+    "cmd_walk_slow": ("Shhh... now walk... very, very slow! Like a little snail!", VOICE_STEVE, "-18%", "-4Hz"),
+    "cmd_jump_fast": ("Boing, boing! Jump fast! Come on, jump!", VOICE_STEVE, "+10%", "+7Hz"),
+    "cmd_run_to_tree": ("Look! There's the tree! Run fast to the tree! Go, go, go!", VOICE_STEVE, "+10%", "+7Hz"),
+    "cmd_stop": ("Whoa! Stop! Freeze! Don't move a muscle! Ha ha!", VOICE_STEVE, "+4%", "+7Hz"),
+    "which_fast": ("Ooh! Which one is fast?", VOICE_STEVE, "+6%", "+6Hz"),
+    "which_slow": ("Hmm... which one is slow?", VOICE_STEVE, "-14%", "-3Hz"),
 
-    # Phonics Hunt: Letter T/t & /t/ — catchy drumbeat chant!
-    "letter_big_t": ("TA-DA!! GIANT BIG T!!", VOICE_KID, "+8%", "+22Hz"),
-    "letter_small_t": ("POP!! CUTE SMALL t!!", VOICE_KID, "+8%", "+24Hz"),
-    "find_big_t": ("WHOA! Pop all the BIG T bubbles!! BIG T!!", VOICE_KID, "+8%", "+22Hz"),
-    "find_small_t": ("HEHE! Pop all the SMALL t bubbles!! SMALL t!!", VOICE_KID, "+8%", "+24Hz"),
-    "phoneme_t": ("T says TUH! Tuh, tuh, tuh! Tuh, tuh, TREE! Tuh, tuh, TIGER! Now YOU say: Tuh! Tuh! Tuh!", VOICE_STORY, "+0%", "+16Hz"),
-    "phoneme_t_pure": ("Tuh! Tuh! Tuh!!", VOICE_STORY, "+0%", "+16Hz"),
-    "phonics_ask_t": ("Put on your SUPER PUP EARS! Does it make the TUH sound?!", VOICE_KID, "+6%", "+20Hz"),
-    "phonics_yes_t": ("DING DING DING!! JACKPOT TREASURE!! You heard TUH!! Now shout it loud!!", VOICE_KID, "+10%", "+24Hz"),
-    "phonics_no_t": ("WHOA, SUPER EARS!! WHOOOSH!! Bye-bye cloud! Not the TUH sound!", VOICE_KID, "+8%", "+22Hz"),
-    "phonics_try_again": ("OOPSIE-DAISY!! Let's wiggle our super ears and listen again!", VOICE_KID, "+6%", "+20Hz"),
+    # Phonics Hunt: Letter T/t & /t/
+    "letter_big_t": ("Brilliant! Big T!", VOICE_STEVE, "+2%", "+6Hz"),
+    "letter_small_t": ("Pop! Small t!", VOICE_STEVE, "+2%", "+6Hz"),
+    "find_big_t": ("Ooh, look at those bubbles! Can you pop all the Big T bubbles? Big T!", VOICE_STEVE, "+2%", "+5Hz"),
+    "find_small_t": ("Now let's find Small t! Pop all the Small t bubbles!", VOICE_STEVE, "+2%", "+5Hz"),
+    "phoneme_t": ("Listen! T says tuh! Tuh, tuh, tree! Tuh, tuh, tiger! Come on, say it with me: Tuh, tuh, tuh!", VOICE_STEVE, "-4%", "+4Hz"),
+    "phoneme_t_pure": ("Tuh! Tuh! Tuh!", VOICE_STEVE, "-4%", "+4Hz"),
+    "phonics_ask_t": ("Put on your super listening ears! Can you hear the tuh sound?", VOICE_STEVE, "-2%", "+5Hz"),
+    "phonics_yes_t": ("Ding, ding, ding! Brilliant! You heard the tuh sound! Into the treasure chest!", VOICE_STEVE, "+4%", "+6Hz"),
+    "phonics_no_t": ("Whoa, clever ears! No, that one doesn't make the tuh sound! Bye-bye cloud!", VOICE_STEVE, "+2%", "+5Hz"),
+    "phonics_try_again": ("Oh dear! Almost! Let's listen one more time together!", VOICE_STEVE, "-2%", "+4Hz"),
 
-    # Sentence Stage & Pup Captain — BIG dramatic cartoon acting + repeat callouts!
-    "q_what_can_you_do": ("HEY SUPER HERO!! WHAT CAN YOU DO?!", VOICE_KID, "+8%", "+22Hz"),
-    "q_can_you_jump": ("BOING, BOING!! CAN YOU JUMP?!", VOICE_KID, "+10%", "+24Hz"),
-    "q_can_you_fly": ("FLAP, FLAP, FLAP!! Wait a second... CAN YOU FLY?!", VOICE_KID, "+8%", "+24Hz"),
-    "q_can_you_kick": ("GOOOAL!! CAN YOU KICK THE BALL?!", VOICE_KID, "+8%", "+22Hz"),
-    "q_can_you_carry": ("OOF! Heavy box!! CAN YOU CARRY THE BOX?!", VOICE_KID, "+4%", "+20Hz"),
-    "q_can_you_play": ("YIPPEE!! CAN YOU PLAY WITH ME?!", VOICE_KID, "+10%", "+24Hz"),
-    "s_i_can_jump": ("BOING!! BOING!! I CAN JUMP!! Your turn! Shout: I CAN JUMP!", VOICE_KID, "+10%", "+24Hz"),
-    "s_i_can_run": ("ZOOOM!! I CAN RUN!! Shout it: I CAN RUN!", VOICE_KID, "+16%", "+24Hz"),
-    "s_i_can_run_fast": ("VROOOOM!! I CAN RUN FAST!! Shout it fast: I CAN RUN FAST!", VOICE_KID, "+18%", "+26Hz"),
-    "s_i_can_walk_slow": ("Slooooow... I can waaaalk... sloooow! Try it slow with me!", VOICE_GOOFY, "-26%", "-14Hz"),
-    "s_i_can_kick": ("BOOM!! GOOOAL!! I CAN KICK THE BALL!! Now YOU shout: I CAN KICK THE BALL!", VOICE_KID, "+8%", "+22Hz"),
-    "s_i_can_play": ("YIPPEE!! I CAN PLAY!! Shout it loud: I CAN PLAY!", VOICE_KID, "+10%", "+24Hz"),
-    "s_i_can_carry": ("OOF! LOOK AT ME!! I CAN CARRY THE BOX!! Your turn: I CAN CARRY THE BOX!", VOICE_KID, "+4%", "+20Hz"),
-    "s_i_cant_fly": ("FLAP, FLAP, FLAP... WHOA-OA-OA... BONK!! HAHAHA! NOOO, I CAN'T FLY!! Say: NOOO, I CAN'T FLY!", VOICE_KID, "+8%", "+24Hz"),
-    "s_yes_i_can": ("WOOHOO!! YES, I CAN!!", VOICE_KID, "+10%", "+24Hz"),
-    "s_no_i_cant": ("HAHAHA!! NO, I CAN'T!!", VOICE_KID, "+8%", "+22Hz"),
-    "s_its_a_tree": ("TA-DA!! IT'S A GIANT TREE!!", VOICE_KID, "+8%", "+20Hz"),
+    # Sentence Stage & Pup Captain — authentic Steve WOW English call-and-response!
+    "q_what_can_you_do": ("Hello! Hello! Tell me... what can you do?", VOICE_STEVE, "+0%", "+5Hz"),
+    "q_can_you_jump": ("Ooh! Can you jump? Show me!", VOICE_STEVE, "+4%", "+6Hz"),
+    "q_can_you_fly": ("Wait a minute! Flap, flap, flap! Can you fly?", VOICE_STEVE, "+2%", "+6Hz"),
+    "q_can_you_kick": ("Look at that ball! Can you kick the ball?", VOICE_STEVE, "+2%", "+5Hz"),
+    "q_can_you_carry": ("Ooh, what a big box! Can you carry the box?", VOICE_STEVE, "-2%", "+5Hz"),
+    "q_can_you_play": ("Yay! Can you play with me?", VOICE_STEVE, "+2%", "+6Hz"),
+    "s_i_can_jump": ("Boing! I can jump! Come on, say it loud: I can jump!", VOICE_STEVE, "+4%", "+6Hz"),
+    "s_i_can_run": ("Go, go, go! I can run! Now you say: I can run!", VOICE_STEVE, "+8%", "+6Hz"),
+    "s_i_can_run_fast": ("Zoom! I can run fast! Come on, say it with me: I can run fast!", VOICE_STEVE, "+10%", "+7Hz"),
+    "s_i_can_walk_slow": ("Shhh... I can walk... slow! Try saying it slow: I can walk slow!", VOICE_STEVE, "-16%", "-3Hz"),
+    "s_i_can_kick": ("Goal! Brilliant! I can kick the ball! Now your turn! Say: I can kick the ball!", VOICE_STEVE, "+2%", "+6Hz"),
+    "s_i_can_play": ("Yippee! I can play! Come on, shout: I can play!", VOICE_STEVE, "+4%", "+6Hz"),
+    "s_i_can_carry": ("Oof! Look at me! I can carry the box! Now you say: I can carry the box!", VOICE_STEVE, "-2%", "+5Hz"),
+    "s_i_cant_fly": ("Flap, flap, flap! Oh dear! No, no, no! I can't fly! Ha ha ha! Say: I can't fly!", VOICE_STEVE, "+2%", "+6Hz"),
+    "s_yes_i_can": ("Brilliant! Yes, I can!", VOICE_STEVE, "+4%", "+6Hz"),
+    "s_no_i_cant": ("Ha ha! No, I can't!", VOICE_STEVE, "+2%", "+5Hz"),
+    "s_its_a_tree": ("Look! It's a tree! What a lovely big tree!", VOICE_STEVE, "+0%", "+5Hz"),
 
-    # MEGA Hype Encouragement & Grow-Giant Repeat Hooks!
-    "welcome": ("ARF, ARF! WOOF, WOOF!! HELLO SUPER HERO!! Ready for BIG English adventures?! Let's SHOUT and PLAY!!", VOICE_KID, "+8%", "+22Hz"),
-    "buddy_giggle_1": ("HEHEHEHE!! ARF ARF!! THAT TICKLES MY TUMMY!! Tap a game and SHOUT WITH ME!!", VOICE_KID, "+12%", "+26Hz"),
-    "buddy_giggle_2": ("BOING!! HIGH PAW!! WOOF WOOF!! You are the BEST ENGLISH HERO EVER!!", VOICE_KID, "+10%", "+24Hz"),
-    "buddy_giggle_3": ("WHOA!! SHOUT INTO MY MAGIC MIC!! Make me GROW GIANT and copy your funny voice!!", VOICE_KID, "+10%", "+24Hz"),
-    "cheer_1": ("WOOHOO!! BOOM!! MISSION COMPLETE!! SUPER DUPER STAR!!", VOICE_KID, "+12%", "+24Hz"),
-    "cheer_2": ("AWESOME!! HIGH PAW!! WOOF, WOOF, WOOHOO!!", VOICE_KID, "+12%", "+24Hz"),
-    "cheer_3": ("YIPPEE!! YOU BLEW THE ROOF OFF!! NO JOB IS TOO BIG, NO PUP IS TOO SMALL!!", VOICE_KID, "+10%", "+24Hz"),
-    "cheer_4": ("TA-DA!! PAWSOME JOB!! YOU ARE A MEGA SUPER STAR!!", VOICE_KID, "+10%", "+24Hz"),
-    "gentle_try": ("Hehe, OOPSIE! Almost! Come on Hero, let's try together!!", VOICE_KID, "+6%", "+20Hz"),
-    "speak_prompt": ("NOW YOUR TURN!! Tap the MAGIC MIC and SHOUT IT LOUD so I GROW GIANT!!", VOICE_KID, "+10%", "+24Hz"),
-    "speak_more_1": ("WHOAAA!! I HEARD YOU!! SHOUT IT ONE MORE TIME, LOUDER LIKE A TIGER!!", VOICE_KID, "+12%", "+26Hz"),
-    "speak_more_2": ("HAHAHA!! SO PAWSOME!! ONE LAST MEGA GIANT SHOUT!! READY?! GO!!", VOICE_KID, "+14%", "+26Hz"),
-    "speak_heard": ("WOOHOO!! MEGA VOICE POWER!! Listen to my funny voice!!", VOICE_KID, "+10%", "+24Hz"),
-    "new_sticker": ("TA-DA!! DING DING DING!! YOU WON A BRAND NEW HERO BADGE!!", VOICE_KID, "+10%", "+24Hz"),
-    "teacher_mode": ("WHOA!! NOW YOU ARE THE CAPTAIN!! Tap an action or SHOUT a command to make me jump and kick!!", VOICE_KID, "+8%", "+22Hz"),
+    # Warm Steve-style Encouragement & Repeat Hooks!
+    "welcome": ("Hello! Hello! Welcome back, my little hero! Are you ready to play and speak English? Let's go!", VOICE_STEVE, "+2%", "+6Hz"),
+    "buddy_giggle_1": ("Ha ha ha! Hey, that tickles! Come on, pick a step and let's play!", VOICE_STEVE, "+4%", "+7Hz"),
+    "buddy_giggle_2": ("High paw! Brilliant! You are doing so well today!", VOICE_STEVE, "+4%", "+6Hz"),
+    "buddy_giggle_3": ("Ooh! Talk into my magic microphone! Shout loud and make me grow giant!", VOICE_STEVE, "+4%", "+6Hz"),
+    "cheer_1": ("Woohoo! Brilliant! What a superstar!", VOICE_STEVE, "+4%", "+7Hz"),
+    "cheer_2": ("Well done! High paw! Fantastic job!", VOICE_STEVE, "+4%", "+7Hz"),
+    "cheer_3": ("Amazing! You did it! I am so proud of you!", VOICE_STEVE, "+4%", "+6Hz"),
+    "cheer_4": ("Ta-da! Clever boy! Pawsome work!", VOICE_STEVE, "+4%", "+6Hz"),
+    "gentle_try": ("Oh dear! Almost! Don't worry, let's have another try together!", VOICE_STEVE, "-2%", "+4Hz"),
+    "speak_prompt": ("Now it's your turn! Tap the magic microphone and say it loud!", VOICE_STEVE, "+2%", "+6Hz"),
+    "speak_more_1": ("Whoa, I heard you! Brilliant! Can you say it one more time, even louder?", VOICE_STEVE, "+4%", "+6Hz"),
+    "speak_more_2": ("Ha ha, fantastic! One last giant shout! Ready? Go!", VOICE_STEVE, "+6%", "+7Hz"),
+    "speak_heard": ("Brilliant speaking! Listen to my funny voice!", VOICE_STEVE, "+4%", "+6Hz"),
+    "new_sticker": ("Ta-da! Woohoo! You won a shiny new badge!", VOICE_STEVE, "+4%", "+7Hz"),
+    "teacher_mode": ("Ooh! Now you are the Captain! Tap an action or shout a command for me!", VOICE_STEVE, "+2%", "+6Hz"),
 }
 
 
 async def synth_one(sem: asyncio.Semaphore, key: str, text: str, voice: str, rate: str, pitch: str):
     out_file = AUDIO_DIR / f"{key}.mp3"
     async with sem:
-        for attempt in range(3):
+        for attempt in range(4):
             try:
                 communicate = edge_tts.Communicate(text=text, voice=voice, rate=rate, pitch=pitch)
                 await communicate.save(str(out_file))
-                return
+                if out_file.exists() and out_file.stat().st_size > 1000:
+                    return
             except Exception as exc:
-                if attempt == 2:
+                if attempt == 3:
                     raise RuntimeError(f"Failed to synthesize {key}: {exc}") from exc
                 await asyncio.sleep(1.0)
 
 
 async def main():
     AUDIO_DIR.mkdir(parents=True, exist_ok=True)
-    sem = asyncio.Semaphore(6)
+    sem = asyncio.Semaphore(4)
     tasks = [synth_one(sem, k, text, voice, rate, pitch) for k, (text, voice, rate, pitch) in CLIPS.items()]
     await asyncio.gather(*tasks)
 
@@ -166,7 +167,7 @@ async def main():
     MANIFEST_PATH.write_text(ts_content, encoding="utf-8")
 
     total_bytes = sum(f.stat().st_size for f in AUDIO_DIR.glob("*.mp3"))
-    print(f"Synthesized {len(CLIPS)} ULTRA-EXPRESSIVE cartoon audio clips ({total_bytes / 1024:.1f} KB total)")
+    print(f"Synthesized {len(CLIPS)} expressive Steve-style British Ryan audio clips ({total_bytes / 1024:.1f} KB total)")
 
 
 if __name__ == "__main__":
