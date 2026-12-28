@@ -5,12 +5,14 @@ import {
   Flame,
   Headphones,
   Mic,
+  RefreshCw,
   RotateCcw,
   ShieldCheck,
   Square,
   Upload,
   Volume2,
 } from 'lucide-react';
+import { APP_VERSION, forceRefreshApp } from '../main';
 import { VoiceAuditionModal } from '../components/VoiceAuditionModal';
 import type { AppProgress, ParentSettings, WeekUnit } from '../data/types';
 import { getItemMastery, getMasteryLevel } from '../core/masteryEngine';
@@ -214,8 +216,19 @@ export const ParentDashboard: React.FC<ParentDashboardProps> = ({
           <div className="text-base sm:text-lg font-black text-slate-800">
             家长中心 · {week.titleZh}
           </div>
-          <div className="text-xs font-bold text-amber-700 bg-amber-100 px-3 py-1.5 rounded-full">
-            ⭐ {progress.stars} 颗星
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => void forceRefreshApp()}
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-blue-600 text-white font-bold text-xs shadow-sm active:scale-95 transition"
+              title="清空旧缓存并拉取最新版（不会丢失学习进度）"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              <span>更新 ({APP_VERSION})</span>
+            </button>
+            <div className="text-xs font-bold text-amber-700 bg-amber-100 px-3 py-1.5 rounded-full">
+              ⭐ {progress.stars} 颗星
+            </div>
           </div>
         </div>
       </header>
