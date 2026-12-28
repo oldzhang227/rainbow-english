@@ -15,7 +15,11 @@ export type SfxName =
   | 'giggle'
   | 'coin'
   | 'balloon_pop'
-  | 'fanfare';
+  | 'fanfare'
+  | 'slide_up'
+  | 'slide_down_bonk'
+  | 'turbo_rev'
+  | 'screech';
 
 export type VoiceEffectMode = 'chipmunk' | 'bear' | 'robot' | 'normal';
 
@@ -304,9 +308,31 @@ class AudioEngine {
           tone(540, 720, 0.07, 'sine', 0, 0.16);
           break;
         case 'boing':
-          tone(220, 620, 0.14, 'sine', 0, 0.28);
-          tone(620, 320, 0.1, 'sine', 0.11, 0.2);
-          tone(320, 760, 0.14, 'triangle', 0.19, 0.22);
+          // Big rubber cartoon spring BOING-BOING!
+          tone(180, 760, 0.16, 'sine', 0, 0.34);
+          tone(760, 260, 0.11, 'sine', 0.12, 0.26);
+          tone(260, 920, 0.16, 'triangle', 0.21, 0.28);
+          break;
+        case 'slide_up':
+          // Classic cartoon slide whistle UP on giant jumps!
+          tone(280, 1480, 0.32, 'sine', 0, 0.28);
+          tone(1480, 1680, 0.09, 'triangle', 0.28, 0.22);
+          break;
+        case 'slide_down_bonk':
+          // Hilarious cartoon fall whistle + comic BONK for "I can't fly!"
+          tone(1100, 200, 0.36, 'sine', 0, 0.26);
+          tone(240, 90, 0.14, 'triangle', 0.34, 0.34);
+          tone(520, 380, 0.1, 'sine', 0.42, 0.2);
+          break;
+        case 'turbo_rev':
+          // Race-car turbo revving up for FAST!
+          tone(140, 440, 0.18, 'sawtooth', 0, 0.16);
+          tone(320, 880, 0.22, 'sawtooth', 0.14, 0.18);
+          break;
+        case 'screech':
+          // Tire screech + icy freeze chime for STOP!
+          tone(1600, 920, 0.2, 'sawtooth', 0, 0.15);
+          tone(1280, 1840, 0.14, 'sine', 0.16, 0.18);
           break;
         case 'bonk':
           tone(380, 150, 0.11, 'triangle', 0, 0.32);

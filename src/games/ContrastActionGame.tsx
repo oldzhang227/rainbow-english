@@ -74,13 +74,13 @@ export const ContrastActionGame: React.FC<ContrastActionGameProps> = ({
       setTapsDone(nextTaps);
 
       if (choice === 'fast') {
-        audioEngine.playSfx('whoosh');
+        audioEngine.playSfx('turbo_rev');
         setBuddyPos((p) => Math.min(80, p + 9));
       } else if (choice === 'slow') {
-        audioEngine.playSfx('pop');
+        audioEngine.playSfx('boing');
         setBuddyPos((p) => Math.min(80, p + 6));
       } else {
-        audioEngine.playSfx('freeze');
+        audioEngine.playSfx('screech');
         setFlashStop(false);
       }
 

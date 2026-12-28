@@ -6,79 +6,79 @@ export interface AudioClipMeta {
 
 export const AUDIO_MANIFEST: Record<string, AudioClipMeta> = {
   "word_kick": {
-    "text": "Boing! Kick! Kick!",
+    "text": "BOOM! KICK! ... KICK! Say it loud: KICK!",
     "url": "./audio/en/word_kick.mp3"
   },
   "word_play": {
-    "text": "Yay! Play! Play, play, play!",
+    "text": "YIPPEE! PLAY! PLAY, PLAY, PLAY! Come on, say PLAY!",
     "url": "./audio/en/word_play.mp3"
   },
   "word_carry": {
-    "text": "Oof! Carry! Carry the heavy box!",
+    "text": "OOF! WHOA, SO HEAVY! CAR-RY! CAR-RY! Say it: CARRY!",
     "url": "./audio/en/word_carry.mp3"
   },
   "word_carry_slow": {
-    "text": "Car... ry! Car... ry! Carry!",
+    "text": "Car... ry! ... Car... ry! ... CARRY! Your turn!",
     "url": "./audio/en/word_carry_slow.mp3"
   },
   "word_fly": {
-    "text": "Whoosh! Flap, flap, flap! Fly!",
+    "text": "WHOOOOSH! FLAP, FLAP, FLAP! FLY!! Say FLY!",
     "url": "./audio/en/word_fly.mp3"
   },
   "word_fast": {
-    "text": "Zoom! Zoom! Fast! Super fast!",
+    "text": "ZOOOOM! VROOOOM! FAST! FAST! SUPER FAST!!",
     "url": "./audio/en/word_fast.mp3"
   },
   "word_slow": {
-    "text": "Slooooow... so... sloooow!",
+    "text": "SLOOOOOOW... MOOOOO-TION... SO... SLOOOOOOW!",
     "url": "./audio/en/word_slow.mp3"
   },
   "word_tree": {
-    "text": "Ooh! Look! A big green tree! Tree!",
+    "text": "WHOA! LOOK UP! A GIANT GREEN TREE! TREE! Say TREE!",
     "url": "./audio/en/word_tree.mp3"
   },
   "word_jump": {
-    "text": "Boing! Boing! Jump!",
+    "text": "BOING! BOING! BOING! JUMP!! Ready? Shout JUMP!",
     "url": "./audio/en/word_jump.mp3"
   },
   "word_run": {
-    "text": "Go, go, go! Run! Run!",
+    "text": "GO, GO, GO, GO, GO!! RUN! RUN! RUN!!",
     "url": "./audio/en/word_run.mp3"
   },
   "word_walk": {
-    "text": "Step, step, step! Walk!",
+    "text": "Stomp, stomp, step, step! WALK! Say WALK!",
     "url": "./audio/en/word_walk.mp3"
   },
   "word_stop": {
-    "text": "Whoa! STOP! Freeze!",
+    "text": "WHOAAA!! SCREEECH!! STOP!! FREEZE LIKE ICE!!",
     "url": "./audio/en/word_stop.mp3"
   },
   "word_tiger": {
-    "text": "Roar! Tuh, tuh, tiger!",
+    "text": "ROAAAAR!! Tuh, tuh, TIGER!! Say TIGER!",
     "url": "./audio/en/word_tiger.mp3"
   },
   "word_tomato": {
-    "text": "Yum! Tuh, tuh, tomato!",
+    "text": "YUMMY! Tuh, tuh, TOMATO!! Say TOMATO!",
     "url": "./audio/en/word_tomato.mp3"
   },
   "word_tall": {
-    "text": "Whoa! So tall! Tall!",
+    "text": "WHOAAA! WAY UP HIGH! SO TALL!! TALL!",
     "url": "./audio/en/word_tall.mp3"
   },
   "word_cat": {
-    "text": "Meow! Cat! Cat!",
+    "text": "MEOOOW!! CAT! CAT! Say CAT!",
     "url": "./audio/en/word_cat.mp3"
   },
   "word_rabbit": {
-    "text": "Hop, hop! Rabbit! Rabbit!",
+    "text": "HOP, HOP, BOING! RABBIT! RABBIT!",
     "url": "./audio/en/word_rabbit.mp3"
   },
   "word_water": {
-    "text": "Splash! Water! Water!",
+    "text": "SPLAAASH!! WATER! WATER!",
     "url": "./audio/en/word_water.mp3"
   },
   "word_sit": {
-    "text": "Plop! Sit! Sit down!",
+    "text": "PLOP!! SIT! SIT DOWN!",
     "url": "./audio/en/word_sit.mp3"
   },
   "word_the": {
@@ -94,303 +94,303 @@ export const AUDIO_MANIFEST: Record<string, AudioClipMeta> = {
     "url": "./audio/en/word_this.mp3"
   },
   "show_kick": {
-    "text": "Ooh! Where is kick? Tap kick!",
+    "text": "OOH! Where is KICK?! Tap KICK, quick!",
     "url": "./audio/en/show_kick.mp3"
   },
   "yes_kick": {
-    "text": "BONK! Haha! Kick! I can kick the ball! Say it with me: Kick!",
+    "text": "BONK! BOOM!! KICK!! Now YOU shout it! One, two, three... KICK!",
     "url": "./audio/en/yes_kick.mp3"
   },
   "show_play": {
-    "text": "Find play! Where is play?",
+    "text": "AHA! Find PLAY!! Where is PLAY?!",
     "url": "./audio/en/show_play.mp3"
   },
   "yes_play": {
-    "text": "Yippee! Play! I can play! Say it with me: Play!",
+    "text": "YIPPEE!! PLAY!! Let's PLAY! Now YOU shout: PLAY!",
     "url": "./audio/en/yes_play.mp3"
   },
   "show_carry": {
-    "text": "Ooh! Show me carry! Carry!",
+    "text": "OOF! Show me CARRY!! Who can CARRY?!",
     "url": "./audio/en/show_carry.mp3"
   },
   "yes_carry": {
-    "text": "Oof! Yes! Carry! I can carry the box! Now you say: Carry!",
+    "text": "BONK! OOF! YES!! CARRY! I can carry the box! Shout: CARRY!",
     "url": "./audio/en/yes_carry.mp3"
   },
   "show_fly": {
-    "text": "Wheee! Where is fly? Show me fly!",
+    "text": "WHEEE! Up in the sky! Show me FLY!!",
     "url": "./audio/en/show_fly.mp3"
   },
   "yes_fly": {
-    "text": "Flap, flap, flap! Yes! Fly! Say: Fly!",
+    "text": "FLAP, FLAP, FLAP!! YES, FLY!! Now YOU say: FLY!",
     "url": "./audio/en/yes_fly.mp3"
   },
   "show_fast": {
-    "text": "Zoom, zoom! Show me fast!",
+    "text": "ZOOOOM! Quick, quick! Show me FAST!!",
     "url": "./audio/en/show_fast.mp3"
   },
   "yes_fast": {
-    "text": "WHOOSH! Fast! Run fast! Say: Fast!",
+    "text": "VROOOOM!! SUPER FAST!! Now YOU shout: FAST!",
     "url": "./audio/en/yes_fast.mp3"
   },
   "show_slow": {
-    "text": "Sloooow... show me... slow!",
+    "text": "Slooooow... where is... slooooow?!",
     "url": "./audio/en/show_slow.mp3"
   },
   "yes_slow": {
-    "text": "Haha! Yes! Sloooow! Walk slow! Say: Slow!",
+    "text": "HAHAHA! YES!! SLOOOOOW!! Now say it slow: SLOOOOW!",
     "url": "./audio/en/yes_slow.mp3"
   },
   "show_tree": {
-    "text": "Look! Where is the tree? Tap the tree!",
+    "text": "LOOK! Where is the GIANT TREE?! Tap the TREE!",
     "url": "./audio/en/show_tree.mp3"
   },
   "yes_tree": {
-    "text": "Yay! It's a big tree! Say: Tree!",
+    "text": "TA-DA!! IT'S A TREE!! Now YOU shout: TREE!",
     "url": "./audio/en/yes_tree.mp3"
   },
   "show_jump": {
-    "text": "Boing, boing! Show me jump!",
+    "text": "BOING, BOING!! Show me JUMP!!",
     "url": "./audio/en/show_jump.mp3"
   },
   "yes_jump": {
-    "text": "BOING! Yes! Jump! I can jump! Say: Jump!",
+    "text": "BOING!! YES, JUMP!! I can jump! Shout: JUMP!",
     "url": "./audio/en/yes_jump.mp3"
   },
   "show_run": {
-    "text": "Go, go, go! Show me run!",
+    "text": "GO, GO, GO!! Show me RUN!!",
     "url": "./audio/en/show_run.mp3"
   },
   "yes_run": {
-    "text": "Zoom! Yes! Run! I can run!",
+    "text": "ZOOOOM!! YES, RUN!! Shout: RUN!",
     "url": "./audio/en/yes_run.mp3"
   },
   "show_walk": {
-    "text": "Step, step! Show me walk!",
+    "text": "Step, step, step! Show me WALK!",
     "url": "./audio/en/show_walk.mp3"
   },
   "yes_walk": {
-    "text": "Yay! Walk! I can walk!",
+    "text": "YAY!! WALK!! Now YOU say: WALK!",
     "url": "./audio/en/yes_walk.mp3"
   },
   "whats_missing": {
-    "text": "Abracadabra! Peek-a-boo! Oh no, what's missing?!",
+    "text": "ABRACADABRA!! PEEK-A-BOO!! Oh nooo, what's missing?!",
     "url": "./audio/en/whats_missing.mp3"
   },
   "rhythm_kick_play": {
-    "text": "Kick or play? Kick or play? One, two, three, guess away!",
+    "text": "KICK or PLAY?! KICK or PLAY?! One, two, three, GUESS AWAY!!",
     "url": "./audio/en/rhythm_kick_play.mp3"
   },
   "rhythm_carry_fly": {
-    "text": "Carry or fly? Carry or fly? One, two, three, guess away!",
+    "text": "CARRY or FLY?! CARRY or FLY?! One, two, three, GUESS AWAY!!",
     "url": "./audio/en/rhythm_carry_fly.mp3"
   },
   "rhythm_fast_slow": {
-    "text": "Fast or slow? Fast or slow? Tap the magic box to know!",
+    "text": "FAST or SLOW?! FAST or SLOW?! Tap the magic box to KNOW!!",
     "url": "./audio/en/rhythm_fast_slow.mp3"
   },
   "rhythm_tree_jump": {
-    "text": "Tree or jump? Tree or jump? Tap, tap, tap!",
+    "text": "TREE or JUMP?! TREE or JUMP?! Tap, tap, tap!!",
     "url": "./audio/en/rhythm_tree_jump.mp3"
   },
   "rhythm_carry_play": {
-    "text": "Carry or play? Carry or play? One, two, three, guess away!",
+    "text": "CARRY or PLAY?! CARRY or PLAY?! One, two, three, GUESS AWAY!!",
     "url": "./audio/en/rhythm_carry_play.mp3"
   },
   "cmd_run_fast": {
-    "text": "Zoom, zoom, zoom! Run FAST! Tap, tap, tap fast!",
+    "text": "VROOOOM! ZOOOOM! RUN FAST!! Tap, tap, tap SUPER FAST!!",
     "url": "./audio/en/cmd_run_fast.mp3"
   },
   "cmd_walk_slow": {
-    "text": "Shhh... walk... sloooow... tiptoe like a sleepy snail!",
+    "text": "Shhhhh... waaaalk... sloooooow... like a sleepy little snail!",
     "url": "./audio/en/cmd_walk_slow.mp3"
   },
   "cmd_jump_fast": {
-    "text": "Boing, boing, boing! Jump FAST!",
+    "text": "BOING, BOING, BOING!! JUMP SUPER FAST!!",
     "url": "./audio/en/cmd_jump_fast.mp3"
   },
   "cmd_run_to_tree": {
-    "text": "Go, go, go! Run FAST to the tree!",
+    "text": "GO, GO, GO!! RUN SUPER FAST TO THE TREE!!",
     "url": "./audio/en/cmd_run_to_tree.mp3"
   },
   "cmd_stop": {
-    "text": "WHOA!! STOP!! Freeze like a funny statue!!",
+    "text": "WHOAAA!! SCREEECH!! STOP!! FREEZE LIKE A FUNNY STATUE!!",
     "url": "./audio/en/cmd_stop.mp3"
   },
   "which_fast": {
-    "text": "Zoom! Which one is fast?",
+    "text": "ZOOOM! Which one is FAST?!",
     "url": "./audio/en/which_fast.mp3"
   },
   "which_slow": {
-    "text": "Sloooow... which one is slow?",
+    "text": "Slooooow... which one is sloooow?!",
     "url": "./audio/en/which_slow.mp3"
   },
   "letter_big_t": {
-    "text": "Ta-da! Big T!",
+    "text": "TA-DA!! GIANT BIG T!!",
     "url": "./audio/en/letter_big_t.mp3"
   },
   "letter_small_t": {
-    "text": "Pop! Small t!",
+    "text": "POP!! CUTE SMALL t!!",
     "url": "./audio/en/letter_small_t.mp3"
   },
   "find_big_t": {
-    "text": "Ooh! Pop all the Big T bubbles! Big T!",
+    "text": "WHOA! Pop all the BIG T bubbles!! BIG T!!",
     "url": "./audio/en/find_big_t.mp3"
   },
   "find_small_t": {
-    "text": "Hehe! Pop all the Small t bubbles! Small t!",
+    "text": "HEHE! Pop all the SMALL t bubbles!! SMALL t!!",
     "url": "./audio/en/find_small_t.mp3"
   },
   "phoneme_t": {
-    "text": "T says tuh! Tuh, tuh, tuh! Like tick-tock, tree, and tiger! Say tuh!",
+    "text": "T says TUH! Tuh, tuh, tuh! Tuh, tuh, TREE! Tuh, tuh, TIGER! Now YOU say: Tuh! Tuh! Tuh!",
     "url": "./audio/en/phoneme_t.mp3"
   },
   "phoneme_t_pure": {
-    "text": "Tuh! Tuh! Tuh!",
+    "text": "Tuh! Tuh! Tuh!!",
     "url": "./audio/en/phoneme_t_pure.mp3"
   },
   "phonics_ask_t": {
-    "text": "Put on your super ears! Does it have the tuh sound?",
+    "text": "Put on your SUPER PUP EARS! Does it make the TUH sound?!",
     "url": "./audio/en/phonics_ask_t.mp3"
   },
   "phonics_yes_t": {
-    "text": "DING DING DING! Treasure!! You heard the tuh sound! Say it loud!",
+    "text": "DING DING DING!! JACKPOT TREASURE!! You heard TUH!! Now shout it loud!!",
     "url": "./audio/en/phonics_yes_t.mp3"
   },
   "phonics_no_t": {
-    "text": "Whoa, super ears! Whoosh! That one is NOT the tuh sound!",
+    "text": "WHOA, SUPER EARS!! WHOOOSH!! Bye-bye cloud! Not the TUH sound!",
     "url": "./audio/en/phonics_no_t.mp3"
   },
   "phonics_try_again": {
-    "text": "Oopsie-daisy! Let's listen with our super ears one more time!",
+    "text": "OOPSIE-DAISY!! Let's wiggle our super ears and listen again!",
     "url": "./audio/en/phonics_try_again.mp3"
   },
   "q_what_can_you_do": {
-    "text": "Hey super star! What can you do?",
+    "text": "HEY SUPER HERO!! WHAT CAN YOU DO?!",
     "url": "./audio/en/q_what_can_you_do.mp3"
   },
   "q_can_you_jump": {
-    "text": "Boing, boing! Can you jump?",
+    "text": "BOING, BOING!! CAN YOU JUMP?!",
     "url": "./audio/en/q_can_you_jump.mp3"
   },
   "q_can_you_fly": {
-    "text": "Flap, flap, flap! Wait a minute... can you fly?",
+    "text": "FLAP, FLAP, FLAP!! Wait a second... CAN YOU FLY?!",
     "url": "./audio/en/q_can_you_fly.mp3"
   },
   "q_can_you_kick": {
-    "text": "Goal! Can you kick the ball?",
+    "text": "GOOOAL!! CAN YOU KICK THE BALL?!",
     "url": "./audio/en/q_can_you_kick.mp3"
   },
   "q_can_you_carry": {
-    "text": "Ooh, heavy box! Can you carry the box?",
+    "text": "OOF! Heavy box!! CAN YOU CARRY THE BOX?!",
     "url": "./audio/en/q_can_you_carry.mp3"
   },
   "q_can_you_play": {
-    "text": "Yay! Can you play with me?",
+    "text": "YIPPEE!! CAN YOU PLAY WITH ME?!",
     "url": "./audio/en/q_can_you_play.mp3"
   },
   "s_i_can_jump": {
-    "text": "Boing! I can jump! Jump, jump, jump!",
+    "text": "BOING!! BOING!! I CAN JUMP!! Your turn! Shout: I CAN JUMP!",
     "url": "./audio/en/s_i_can_jump.mp3"
   },
   "s_i_can_run": {
-    "text": "Zoom! I can run! Watch me go!",
+    "text": "ZOOOM!! I CAN RUN!! Shout it: I CAN RUN!",
     "url": "./audio/en/s_i_can_run.mp3"
   },
   "s_i_can_run_fast": {
-    "text": "WHOOSH! I can run FAST!",
+    "text": "VROOOOM!! I CAN RUN FAST!! Shout it fast: I CAN RUN FAST!",
     "url": "./audio/en/s_i_can_run_fast.mp3"
   },
   "s_i_can_walk_slow": {
-    "text": "Sloooow... I can walk... slow!",
+    "text": "Slooooow... I can waaaalk... sloooow! Try it slow with me!",
     "url": "./audio/en/s_i_can_walk_slow.mp3"
   },
   "s_i_can_kick": {
-    "text": "BOOM! Goal! I can kick the ball!",
+    "text": "BOOM!! GOOOAL!! I CAN KICK THE BALL!! Now YOU shout: I CAN KICK THE BALL!",
     "url": "./audio/en/s_i_can_kick.mp3"
   },
   "s_i_can_play": {
-    "text": "Yippee! I can play! Let's play!",
+    "text": "YIPPEE!! I CAN PLAY!! Shout it loud: I CAN PLAY!",
     "url": "./audio/en/s_i_can_play.mp3"
   },
   "s_i_can_carry": {
-    "text": "Oof! Look! I can carry the box!",
+    "text": "OOF! LOOK AT ME!! I CAN CARRY THE BOX!! Your turn: I CAN CARRY THE BOX!",
     "url": "./audio/en/s_i_can_carry.mp3"
   },
   "s_i_cant_fly": {
-    "text": "Flap, flap... uh-oh! Haha! Nooo, I can't fly!",
+    "text": "FLAP, FLAP, FLAP... WHOA-OA-OA... BONK!! HAHAHA! NOOO, I CAN'T FLY!! Say: NOOO, I CAN'T FLY!",
     "url": "./audio/en/s_i_cant_fly.mp3"
   },
   "s_yes_i_can": {
-    "text": "Woohoo! Yes, I can!",
+    "text": "WOOHOO!! YES, I CAN!!",
     "url": "./audio/en/s_yes_i_can.mp3"
   },
   "s_no_i_cant": {
-    "text": "Haha! No, I can't!",
+    "text": "HAHAHA!! NO, I CAN'T!!",
     "url": "./audio/en/s_no_i_cant.mp3"
   },
   "s_its_a_tree": {
-    "text": "Ta-da! It's a tree! This is a big tree!",
+    "text": "TA-DA!! IT'S A GIANT TREE!!",
     "url": "./audio/en/s_its_a_tree.mp3"
   },
   "welcome": {
-    "text": "Arf, arf! Woof, woof! Hello Pup Hero! Welcome to Rescue Pup English! Ready for action? Let's play!",
+    "text": "ARF, ARF! WOOF, WOOF!! HELLO SUPER HERO!! Ready for BIG English adventures?! Let's SHOUT and PLAY!!",
     "url": "./audio/en/welcome.mp3"
   },
   "buddy_giggle_1": {
-    "text": "Arf, arf! Hehehe! That tickles my tummy! Tap a rescue mission!",
+    "text": "HEHEHEHE!! ARF ARF!! THAT TICKLES MY TUMMY!! Tap a game and SHOUT WITH ME!!",
     "url": "./audio/en/buddy_giggle_1.mp3"
   },
   "buddy_giggle_2": {
-    "text": "Woof, woof! High paw! You are the BEST Pup Hero!",
+    "text": "BOING!! HIGH PAW!! WOOF WOOF!! You are the BEST ENGLISH HERO EVER!!",
     "url": "./audio/en/buddy_giggle_2.mp3"
   },
   "buddy_giggle_3": {
-    "text": "Arf! Talk to me! I can copy your funny voice! Woof!",
+    "text": "WHOA!! SHOUT INTO MY MAGIC MIC!! Make me GROW GIANT and copy your funny voice!!",
     "url": "./audio/en/buddy_giggle_3.mp3"
   },
   "cheer_1": {
-    "text": "WOOHOO!! Arf, arf! Mission complete! Super Pup!",
+    "text": "WOOHOO!! BOOM!! MISSION COMPLETE!! SUPER DUPER STAR!!",
     "url": "./audio/en/cheer_1.mp3"
   },
   "cheer_2": {
-    "text": "AWESOME!! High paw! Woof, woof!",
+    "text": "AWESOME!! HIGH PAW!! WOOF, WOOF, WOOHOO!!",
     "url": "./audio/en/cheer_2.mp3"
   },
   "cheer_3": {
-    "text": "YIPPEE!! No job is too big, no pup is too small!",
+    "text": "YIPPEE!! YOU BLEW THE ROOF OFF!! NO JOB IS TOO BIG, NO PUP IS TOO SMALL!!",
     "url": "./audio/en/cheer_3.mp3"
   },
   "cheer_4": {
-    "text": "TA-DA!! Pawsome job! You are SO smart!",
+    "text": "TA-DA!! PAWSOME JOB!! YOU ARE A MEGA SUPER STAR!!",
     "url": "./audio/en/cheer_4.mp3"
   },
   "gentle_try": {
-    "text": "Arf, almost! Don't worry, Pup Hero, let's try together!",
+    "text": "Hehe, OOPSIE! Almost! Come on Hero, let's try together!!",
     "url": "./audio/en/gentle_try.mp3"
   },
   "speak_prompt": {
-    "text": "Now YOUR turn, Pup Hero! Tap the magic mic and shout it loud!",
+    "text": "NOW YOUR TURN!! Tap the MAGIC MIC and SHOUT IT LOUD so I GROW GIANT!!",
     "url": "./audio/en/speak_prompt.mp3"
   },
   "speak_more_1": {
-    "text": "WOOF! I heard you!! Say it ONE MORE TIME, louder!",
+    "text": "WHOAAA!! I HEARD YOU!! SHOUT IT ONE MORE TIME, LOUDER LIKE A TIGER!!",
     "url": "./audio/en/speak_more_1.mp3"
   },
   "speak_more_2": {
-    "text": "ARF ARF! SO PAWSOME!! One last MEGA shout!!",
+    "text": "HAHAHA!! SO PAWSOME!! ONE LAST MEGA GIANT SHOUT!! READY?! GO!!",
     "url": "./audio/en/speak_more_2.mp3"
   },
   "speak_heard": {
-    "text": "WOOHOO!! Pawsome speaking! Listen to my funny pup voice!",
+    "text": "WOOHOO!! MEGA VOICE POWER!! Listen to my funny voice!!",
     "url": "./audio/en/speak_heard.mp3"
   },
   "new_sticker": {
-    "text": "TA-DA!! Woof, woof! You won a brand new Rescue Pup badge!",
+    "text": "TA-DA!! DING DING DING!! YOU WON A BRAND NEW HERO BADGE!!",
     "url": "./audio/en/new_sticker.mp3"
   },
   "teacher_mode": {
-    "text": "Arf! Now YOU are the Pup Captain! Tap an action or shout a rescue command for me!",
+    "text": "WHOA!! NOW YOU ARE THE CAPTAIN!! Tap an action or SHOUT a command to make me jump and kick!!",
     "url": "./audio/en/teacher_mode.mp3"
   }
 };
