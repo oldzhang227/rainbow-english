@@ -267,6 +267,7 @@ export const WhackGame: React.FC<WhackGameProps> = ({
               <motion.button
                 key={item.id}
                 type="button"
+                data-testid={`whack-card-${item.word}`}
                 layout
                 animate={
                   isWhacked

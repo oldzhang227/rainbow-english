@@ -83,7 +83,7 @@ describe('Full App & All 6 Mini-Games Functional Verification (Chapters 5 & 6)',
       expect(match).toBeTruthy();
       const targetWord = match![1];
 
-      const cardBtn = screen.getByRole('button', { name: new RegExp(`^${targetWord}(\\s+${targetWord})?$`, 'i') });
+      const cardBtn = screen.getByTestId(`whack-card-${targetWord}`);
       await user.click(cardBtn);
 
       const nextBtn = await screen.findByRole('button', { name: /^Next$/i });
