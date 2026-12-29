@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import confetti from 'canvas-confetti';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowRight, Volume2 } from 'lucide-react';
@@ -9,7 +9,6 @@ import { VocabArt } from '../components/illustrations/VocabArt';
 import { MagicMicButton } from '../components/MagicMicButton';
 import { GameHeader } from '../components/GameHeader';
 import { RoundCompleteModal } from '../components/RoundCompleteModal';
-
 import type { BuddyMood } from '../components/illustrations/RainbowBuddy';
 
 interface WhackGameProps {
@@ -36,8 +35,6 @@ function shuffle<T>(arr: T[]): T[] {
 
 /**
  * Game 1: Toy Hammer Tap ("BONK!" + Optional Bonus Say-It Echo!)
- * Now with juicy comic bursts, confetti pops, and an exciting 1-tap Bonus Speak Pill
- * so Mingze naturally shouts the word right after whacking the card!
  */
 export const WhackGame: React.FC<WhackGameProps> = ({
   week,
@@ -65,6 +62,36 @@ export const WhackGame: React.FC<WhackGameProps> = ({
   const [unlockedSticker, setUnlockedSticker] = useState<StickerDef | null>(null);
   const [finished, setFinished] = useState(false);
 
+  const mountedRef = useRef(true);
+  const roundTokenRef = useRef(0);
+  const lockedRef = useRef(false);
+  const advancingRef = useRef(false);
+  const timersRef = useRef<Set<ReturnType<typeof setTimeout>>>(new Set());
+
+  const clearTimers = useCallback(() => {
+    timersRef.current.forEach((t) => clearTimeout(t));
+    timersRef.current.clear();
+  }, []);
+
+  const scheduleTimer = useCallback((fn: () => void, ms: number) => {
+    const t = setTimeout(() => {
+      timersRef.current.delete(t);
+      if (mountedRef.current) fn();
+    }, ms);
+    timersRef.current.add(t);
+    return t;
+  }, []);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      roundTokenRef.current++;
+      clearTimers();
+      audioEngine.stop();
+    };
+  }, [clearTimers]);
+
   const target: VocabItem | undefined = targets[roundIdx];
 
   const options = useMemo(() => {
@@ -81,18 +108,31 @@ export const WhackGame: React.FC<WhackGameProps> = ({
 
   useEffect(() => {
     if (!finished && target) {
-      const t = setTimeout(() => {
+      advancingRef.current = false;
+      lockedRef.current = false;
+      const t = scheduleTimer(() => {
         void audioEngine.play(target.showPromptKey);
       }, 260);
-      return () => clearTimeout(t);
+      return () => {
+        clearTimeout(t);
+        timersRef.current.delete(t);
+      };
     }
-  }, [roundIdx, finished, target]);
+  }, [roundIdx, finished, target, scheduleTimer]);
 
-  const moveNextRound = () => {
+  const moveNextRound = useCallback(() => {
+    if (advancingRef.current) return;
+    advancingRef.current = true;
+    roundTokenRef.current++;
+    clearTimers();
+    audioEngine.stop();
+
     setWhackedId(null);
     setShowSpeakBonus(false);
     setMistakes(0);
     setLocked(false);
+    lockedRef.current = false;
+
     if (roundIdx + 1 >= targets.length) {
       const sticker = onCompleteRound(TOTAL_ROUNDS);
       setUnlockedSticker(sticker);
@@ -100,12 +140,14 @@ export const WhackGame: React.FC<WhackGameProps> = ({
     } else {
       setRoundIdx((i) => i + 1);
     }
-  };
+  }, [clearTimers, onCompleteRound, roundIdx, targets.length]);
 
   const handleCardTap = async (item: VocabItem) => {
-    if (locked || !target) return;
+    if (locked || lockedRef.current || !target) return;
+    const myToken = roundTokenRef.current;
 
     if (item.id === target.id) {
+      lockedRef.current = true;
       setLocked(true);
       setWhackedId(item.id);
       setBurstText(COMIC_BURSTS[roundIdx % COMIC_BURSTS.length]);
@@ -124,33 +166,50 @@ export const WhackGame: React.FC<WhackGameProps> = ({
         // ignore
       }
 
-      await audioEngine.play(target.yesConfirmKey);
-      if (target.slowAudioKey && mistakes > 0) {
+      const okConfirm = await audioEngine.play(target.yesConfirmKey);
+      if (!mountedRef.current || myToken !== roundTokenRef.current) return;
+      if (okConfirm && target.slowAudioKey && mistakes > 0) {
         await audioEngine.play(target.slowAudioKey);
+        if (!mountedRef.current || myToken !== roundTokenRef.current) return;
       }
       setShowSpeakBonus(true);
     } else {
       setWobbleId(item.id);
       setMistakes((m) => m + 1);
       audioEngine.playSfx('gentle');
-      setTimeout(() => setWobbleId(null), 500);
-      await audioEngine.play(item.audioKey);
-      setTimeout(() => {
-        void audioEngine.play(target.showPromptKey);
+      scheduleTimer(() => setWobbleId(null), 500);
+
+      const okWrong = await audioEngine.play(item.audioKey);
+      if (!okWrong || !mountedRef.current || myToken !== roundTokenRef.current || lockedRef.current) {
+        return;
+      }
+      scheduleTimer(() => {
+        if (myToken === roundTokenRef.current && !lockedRef.current) {
+          void audioEngine.play(target.showPromptKey);
+        }
       }, 400);
     }
   };
 
   const handleBonusSpoke = async () => {
-    if (!target) return;
+    if (!target || advancingRef.current) return;
+    const myToken = roundTokenRef.current;
     audioEngine.playSfx('fanfare');
-    onRecordResult(target.id, true); // Bonus star for repeating out loud!
+    onRecordResult(target.id, true);
     onCelebrate?.('GREAT VOICE!!', `"${target.word.toUpperCase()}!" +⭐`, 'jump', '🎤');
     await audioEngine.playRandomCheer();
-    setTimeout(moveNextRound, 420);
+    if (!mountedRef.current || myToken !== roundTokenRef.current) return;
+    scheduleTimer(() => {
+      if (myToken === roundTokenRef.current) moveNextRound();
+    }, 420);
   };
 
   const handlePlayAgain = () => {
+    roundTokenRef.current++;
+    clearTimers();
+    audioEngine.stop();
+    advancingRef.current = false;
+    lockedRef.current = false;
     setFinished(false);
     setUnlockedSticker(null);
     setRoundIdx(0);
@@ -168,6 +227,8 @@ export const WhackGame: React.FC<WhackGameProps> = ({
         current={roundIdx + (finished ? 1 : 0)}
         total={targets.length}
         onBack={() => {
+          roundTokenRef.current++;
+          clearTimers();
           audioEngine.stop();
           onBack();
         }}

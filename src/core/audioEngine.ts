@@ -27,29 +27,49 @@ interface AudioSessionLike {
   type?: string;
 }
 
+const MAX_CLIP_WAIT_MS = 15000;
+
 class AudioEngine {
   private ctx: AudioContext | null = null;
   private currentEl: HTMLAudioElement | null = null;
   private currentObjectUrl: string | null = null;
   private currentSource: AudioBufferSourceNode | null = null;
+  private pendingCancel: (() => void) | null = null;
   private playToken = 0;
+  private sequenceToken = 0;
   private volume = 1.0;
   private unlocked = false;
 
-  public setVolume(vol: number) {
+  public setVolume(vol: number): void {
     this.volume = Math.max(0.1, Math.min(1.0, vol));
   }
 
-  private getContext(): AudioContext | null {
+  private setAudioSessionType(sessionType: 'play-and-record' | 'playback'): void {
+    try {
+      const nav = navigator as Navigator & { audioSession?: AudioSessionLike };
+      if (nav.audioSession) {
+        nav.audioSession.type = sessionType;
+      }
+    } catch {
+      // Ignore browsers that reject unknown audioSession types
+    }
+  }
+
+  /**
+   * Returns (and creates/resumes if needed) the shared Web AudioContext.
+   * Safe to call synchronously inside a user gesture handler.
+   */
+  public getSharedContext(): AudioContext | null {
+    if (typeof window === 'undefined') return null;
     const AudioCtx =
       window.AudioContext ||
-      (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!AudioCtx) return null;
-    if (!this.ctx) {
+    if (!this.ctx || this.ctx.state === 'closed') {
       this.ctx = new AudioCtx();
     }
     if (this.ctx.state === 'suspended') {
-      void this.ctx.resume();
+      void this.ctx.resume().catch(() => {});
     }
     return this.ctx;
   }
@@ -57,15 +77,13 @@ class AudioEngine {
   /**
    * Must be called inside a user gesture (e.g. "Let's Play!" tap) to unlock
    * Web Audio & HTML5 audio playback cleanly on iOS Safari / Standalone PWA.
+   * Uses 'play-and-record' so iOS 17+ NEVER blocks getUserMedia microphone capture!
    */
   public async unlock(): Promise<void> {
-    if (this.unlocked) return;
+    this.setAudioSessionType('play-and-record');
+    const ctx = this.getSharedContext();
+    if (this.unlocked && (!ctx || ctx.state === 'running')) return;
     try {
-      const nav = navigator as Navigator & { audioSession?: AudioSessionLike };
-      if (nav.audioSession) {
-        nav.audioSession.type = 'playback';
-      }
-      const ctx = this.getContext();
       if (ctx) {
         if (ctx.state === 'suspended') {
           await ctx.resume();
@@ -82,10 +100,40 @@ class AudioEngine {
     }
   }
 
+  /**
+   * Call SYNCHRONOUSLY inside a mic button tap handler BEFORE awaiting getUserMedia().
+   * Stops any active playback, switches iOS audioSession to 'play-and-record',
+   * and unlocks/resumes the shared AudioContext while still inside the user gesture stack.
+   */
+  public prepareForRecording(): AudioContext | null {
+    this.stop();
+    this.setAudioSessionType('play-and-record');
+    const ctx = this.getSharedContext();
+    if (ctx && ctx.state === 'suspended') {
+      void ctx.resume().catch(() => {});
+    }
+    return ctx;
+  }
+
+  /**
+   * Immediately halts any playing audio, speech, or pending sequence AND resolves
+   * any awaiting play()/playSequence()/playBlobWithEffect() Promises so UI state never hangs!
+   */
   public stop(): void {
+    this.sequenceToken++;
+    this.stopCurrentPlayback();
+  }
+
+  private stopCurrentPlayback(): void {
     this.playToken++;
+    if (this.pendingCancel) {
+      const cancel = this.pendingCancel;
+      this.pendingCancel = null;
+      cancel();
+    }
     if (this.currentSource) {
       try {
+        this.currentSource.onended = null;
         this.currentSource.stop();
       } catch {
         // ignore
@@ -93,50 +141,87 @@ class AudioEngine {
       this.currentSource = null;
     }
     if (this.currentEl) {
-      this.currentEl.pause();
-      this.currentEl.currentTime = 0;
+      try {
+        this.currentEl.onended = null;
+        this.currentEl.onerror = null;
+        this.currentEl.pause();
+        this.currentEl.currentTime = 0;
+      } catch {
+        // ignore
+      }
       this.currentEl = null;
     }
     if (this.currentObjectUrl) {
-      URL.revokeObjectURL(this.currentObjectUrl);
+      try {
+        URL.revokeObjectURL(this.currentObjectUrl);
+      } catch {
+        // ignore
+      }
       this.currentObjectUrl = null;
     }
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
+      try {
+        window.speechSynthesis.cancel();
+      } catch {
+        // ignore
+      }
     }
   }
 
   /**
-   * Plays an audio clip by key:
+   * Plays an audio clip by key. Resolves to `true` if completed naturally,
+   * or `false` if interrupted by `stop()` or another play call.
    * 1. Parent custom recording (IndexedDB)
    * 2. Pre-generated offline neural MP3 (public/audio/en/*.mp3)
    * 3. Browser SpeechSynthesis (en-US) fallback
    */
-  public async play(key: string, options?: { rate?: number; fallbackText?: string }): Promise<void> {
-    await this.unlock();
-    this.stop();
+  public async play(
+    key: string,
+    options?: { rate?: number; fallbackText?: string },
+  ): Promise<boolean> {
+    this.sequenceToken++;
+    return this.playSingle(key, options);
+  }
+
+  private async playSingle(
+    key: string,
+    options?: { rate?: number; fallbackText?: string },
+  ): Promise<boolean> {
+    this.stopCurrentPlayback();
     const token = ++this.playToken;
     const rate = options?.rate ?? 1.0;
 
-    const customBlob = await getCustomAudio(key);
-    if (token !== this.playToken) return;
+    await this.unlock();
+    if (token !== this.playToken) return false;
+
+    let customBlob: Blob | null = null;
+    try {
+      customBlob = await getCustomAudio(key);
+    } catch {
+      customBlob = null;
+    }
+    if (token !== this.playToken) return false;
+
     if (customBlob) {
       const url = URL.createObjectURL(customBlob);
       this.currentObjectUrl = url;
-      const ok = await this.playUrl(url, rate, token);
-      if (ok) return;
+      const result = await this.playUrl(url, rate, token);
+      if (result === 'completed') return true;
+      if (result === 'cancelled') return false;
     }
 
     const meta = AUDIO_MANIFEST[key];
     if (meta?.url) {
-      const ok = await this.playUrl(meta.url, rate, token);
-      if (ok) return;
+      const result = await this.playUrl(meta.url, rate, token);
+      if (result === 'completed') return true;
+      if (result === 'cancelled') return false;
     }
 
     const text = options?.fallbackText ?? meta?.text;
     if (text && token === this.playToken) {
-      await this.speakFallback(text, rate, token);
+      return this.speakFallback(text, rate, token);
     }
+    return false;
   }
 
   /**
@@ -144,30 +229,50 @@ class AudioEngine {
    * Uses Web Audio AudioBufferSourceNode so 'chipmunk' (1.42x) sounds hilariously squeaky
    * and 'bear' (0.78x) sounds goofy and deep!
    */
-  public async playBlobWithEffect(blob: Blob, effect: VoiceEffectMode = 'chipmunk'): Promise<void> {
-    await this.unlock();
-    this.stop();
+  public async playBlobWithEffect(
+    blob: Blob,
+    effect: VoiceEffectMode = 'chipmunk',
+  ): Promise<boolean> {
+    this.sequenceToken++;
+    this.stopCurrentPlayback();
     const token = ++this.playToken;
 
-    const ctx = this.getContext();
-    if (ctx && effect !== 'normal') {
+    await this.unlock();
+    if (token !== this.playToken) return false;
+
+    const ctx = this.getSharedContext();
+    if (ctx && effect !== 'normal' && typeof blob.arrayBuffer === 'function') {
       try {
         const arrayBuf = await blob.arrayBuffer();
+        if (token !== this.playToken) return false;
         const audioBuf = await ctx.decodeAudioData(arrayBuf.slice(0));
-        if (token !== this.playToken) return;
+        if (token !== this.playToken) return false;
 
-        await new Promise<void>((resolve) => {
+        const completed = await new Promise<boolean>((resolve) => {
+          let settled = false;
+          let safetyTimer: ReturnType<typeof setTimeout> | null = null;
+          const finish = (ok: boolean) => {
+            if (settled) return;
+            settled = true;
+            if (safetyTimer) clearTimeout(safetyTimer);
+            if (this.pendingCancel === cancelFn) this.pendingCancel = null;
+            if (this.currentSource === src) this.currentSource = null;
+            resolve(ok);
+          };
+          const cancelFn = () => finish(false);
+          this.pendingCancel = cancelFn;
+
           const masterGain = ctx.createGain();
           masterGain.gain.value = Math.min(1.3, this.volume * 1.15);
           masterGain.connect(ctx.destination);
 
           const src = ctx.createBufferSource();
           src.buffer = audioBuf;
-          src.playbackRate.value = effect === 'chipmunk' ? 1.42 : effect === 'bear' ? 0.78 : 1.12;
+          const playbackRate = effect === 'chipmunk' ? 1.42 : effect === 'bear' ? 0.78 : 1.12;
+          src.playbackRate.value = playbackRate;
           this.currentSource = src;
 
           if (effect === 'robot') {
-            // Playful dual-tap echo
             const delay = ctx.createDelay(0.5);
             delay.delayTime.value = 0.14;
             const fb = ctx.createGain();
@@ -181,14 +286,14 @@ class AudioEngine {
             src.connect(masterGain);
           }
 
-          src.onended = () => {
-            if (this.currentSource === src) this.currentSource = null;
-            resolve();
-          };
+          src.onended = () => finish(true);
+          const expectedMs = Math.ceil(((audioBuf.duration || 4) / playbackRate) * 1000) + 1200;
+          safetyTimer = setTimeout(() => finish(true), Math.min(MAX_CLIP_WAIT_MS, expectedMs));
           src.start(0);
         });
-        return;
+        return completed;
       } catch {
+        if (token !== this.playToken) return false;
         // Fallback to standard HTMLAudio playback below (e.g., if codec decode unsupported)
       }
     }
@@ -196,32 +301,67 @@ class AudioEngine {
     const url = URL.createObjectURL(blob);
     this.currentObjectUrl = url;
     const rate = effect === 'chipmunk' ? 1.3 : effect === 'bear' ? 0.82 : 1.0;
-    await this.playUrl(url, rate, token);
+    const res = await this.playUrl(url, rate, token);
+    return res === 'completed';
   }
 
-  public async playBlob(blob: Blob, rate = 1.0): Promise<void> {
-    await this.playBlobWithEffect(blob, rate > 1.08 ? 'chipmunk' : 'normal');
+  public async playBlob(blob: Blob, rate = 1.0): Promise<boolean> {
+    return this.playBlobWithEffect(blob, rate > 1.08 ? 'chipmunk' : 'normal');
   }
 
-  public async playSequence(keys: string[], gapMs = 200): Promise<void> {
-    const seqToken = this.playToken + 1;
+  /**
+   * Plays an ordered sequence of audio keys, aborting immediately if `stop()`
+   * or another `play()` / `playSequence()` call interrupts it.
+   */
+  public async playSequence(keys: string[], gapMs = 200): Promise<boolean> {
+    const mySeq = ++this.sequenceToken;
     for (let i = 0; i < keys.length; i++) {
-      await this.play(keys[i]);
-      if (this.playToken > seqToken + i + 2) return;
+      if (mySeq !== this.sequenceToken) return false;
+      const ok = await this.playSingle(keys[i]);
+      if (!ok || mySeq !== this.sequenceToken) return false;
       if (i < keys.length - 1 && gapMs > 0) {
-        await new Promise((r) => setTimeout(r, gapMs));
+        const waited = await this.waitAbortable(gapMs, mySeq);
+        if (!waited || mySeq !== this.sequenceToken) return false;
       }
     }
+    return mySeq === this.sequenceToken;
   }
 
-  public async playRandomCheer(): Promise<void> {
+  private waitAbortable(ms: number, mySeq: number): Promise<boolean> {
+    return new Promise((resolve) => {
+      let settled = false;
+      const finish = (ok: boolean) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        if (this.pendingCancel === cancelFn) this.pendingCancel = null;
+        resolve(ok);
+      };
+      const cancelFn = () => finish(false);
+      this.pendingCancel = cancelFn;
+      const timer = setTimeout(() => finish(mySeq === this.sequenceToken), ms);
+    });
+  }
+
+  public async playRandomCheer(): Promise<boolean> {
     const cheers = ['cheer_1', 'cheer_2', 'cheer_3', 'cheer_4'];
     const pick = cheers[Math.floor(Math.random() * cheers.length)];
-    await this.play(pick);
+    return this.play(pick);
   }
 
-  private playUrl(url: string, rate: number, token: number): Promise<boolean> {
+  private playUrl(
+    url: string,
+    rate: number,
+    token: number,
+  ): Promise<'completed' | 'error' | 'cancelled'> {
     return new Promise((resolve) => {
+      if (token !== this.playToken) {
+        resolve('cancelled');
+        return;
+      }
+
+      let settled = false;
+      let safetyTimer: ReturnType<typeof setTimeout> | null = null;
       const el = new Audio(url);
       el.preload = 'auto';
       el.volume = this.volume;
@@ -229,45 +369,88 @@ class AudioEngine {
       el.setAttribute('playsinline', 'true');
       this.currentEl = el;
 
-      const finish = (ok: boolean) => {
+      const finish = (outcome: 'completed' | 'error' | 'cancelled') => {
+        if (settled) return;
+        settled = true;
+        if (safetyTimer) clearTimeout(safetyTimer);
+        if (this.pendingCancel === cancelFn) this.pendingCancel = null;
         if (this.currentEl === el) {
           this.currentEl = null;
         }
-        resolve(ok);
+        el.onended = null;
+        el.onerror = null;
+        resolve(outcome);
       };
 
-      el.onended = () => finish(true);
-      el.onerror = () => finish(false);
+      const cancelFn = () => {
+        try {
+          el.pause();
+        } catch {
+          // ignore
+        }
+        finish('cancelled');
+      };
 
-      const p = el.play();
-      if (p) {
-        p.catch(() => finish(false));
+      this.pendingCancel = cancelFn;
+      safetyTimer = setTimeout(() => finish('error'), MAX_CLIP_WAIT_MS);
+
+      el.onended = () => finish('completed');
+      el.onerror = () => finish('error');
+
+      try {
+        const p = el.play();
+        if (p && typeof p.catch === 'function') {
+          p.catch(() => finish(token !== this.playToken ? 'cancelled' : 'error'));
+        }
+      } catch {
+        finish('error');
       }
 
       if (token !== this.playToken) {
-        el.pause();
-        finish(false);
+        cancelFn();
       }
     });
   }
 
-  private speakFallback(text: string, rate: number, token: number): Promise<void> {
+  private speakFallback(text: string, rate: number, token: number): Promise<boolean> {
     return new Promise((resolve) => {
-      if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
-        resolve();
+      if (
+        token !== this.playToken ||
+        typeof window === 'undefined' ||
+        !('speechSynthesis' in window) ||
+        typeof SpeechSynthesisUtterance === 'undefined'
+      ) {
+        resolve(false);
         return;
       }
-      const utter = new SpeechSynthesisUtterance(text);
-      utter.lang = 'en-US';
-      utter.rate = Math.max(0.7, Math.min(1.2, rate * 0.96));
-      utter.pitch = 1.25;
-      utter.volume = this.volume;
-      utter.onend = () => resolve();
-      utter.onerror = () => resolve();
-      if (token === this.playToken) {
-        window.speechSynthesis.speak(utter);
-      } else {
-        resolve();
+
+      let settled = false;
+      const finish = (ok: boolean) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(safetyTimer);
+        if (this.pendingCancel === cancelFn) this.pendingCancel = null;
+        resolve(ok);
+      };
+      const cancelFn = () => finish(false);
+      this.pendingCancel = cancelFn;
+      const safetyTimer = setTimeout(() => finish(true), 8000);
+
+      try {
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = 'en-US';
+        utter.rate = Math.max(0.7, Math.min(1.2, rate * 0.96));
+        utter.pitch = 1.15;
+        utter.volume = this.volume;
+        utter.onend = () => finish(true);
+        utter.onerror = () => finish(false);
+        if (token === this.playToken) {
+          window.speechSynthesis.speak(utter);
+        } else {
+          finish(false);
+        }
+      } catch {
+        finish(false);
       }
     });
   }
@@ -277,7 +460,7 @@ class AudioEngine {
    */
   public playSfx(name: SfxName): void {
     try {
-      const ctx = this.getContext();
+      const ctx = this.getSharedContext();
       if (!ctx) return;
       const now = ctx.currentTime;
 
@@ -308,29 +491,24 @@ class AudioEngine {
           tone(540, 720, 0.07, 'sine', 0, 0.16);
           break;
         case 'boing':
-          // Big rubber cartoon spring BOING-BOING!
           tone(180, 760, 0.16, 'sine', 0, 0.34);
           tone(760, 260, 0.11, 'sine', 0.12, 0.26);
           tone(260, 920, 0.16, 'triangle', 0.21, 0.28);
           break;
         case 'slide_up':
-          // Classic cartoon slide whistle UP on giant jumps!
           tone(280, 1480, 0.32, 'sine', 0, 0.28);
           tone(1480, 1680, 0.09, 'triangle', 0.28, 0.22);
           break;
         case 'slide_down_bonk':
-          // Hilarious cartoon fall whistle + comic BONK for "I can't fly!"
           tone(1100, 200, 0.36, 'sine', 0, 0.26);
           tone(240, 90, 0.14, 'triangle', 0.34, 0.34);
           tone(520, 380, 0.1, 'sine', 0.42, 0.2);
           break;
         case 'turbo_rev':
-          // Race-car turbo revving up for FAST!
           tone(140, 440, 0.18, 'sawtooth', 0, 0.16);
           tone(320, 880, 0.22, 'sawtooth', 0.14, 0.18);
           break;
         case 'screech':
-          // Tire screech + icy freeze chime for STOP!
           tone(1600, 920, 0.2, 'sawtooth', 0, 0.15);
           tone(1280, 1840, 0.14, 'sine', 0.16, 0.18);
           break;

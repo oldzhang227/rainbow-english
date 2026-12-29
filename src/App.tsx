@@ -1,7 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Moon, Play, Shield, Volume2 } from 'lucide-react';
-import { ACTIVE_WEEK, getInitialBoostIds } from './data/curriculum';
+import { getInitialBoostIds, getWeekByNumber } from './data/curriculum';
 import type { AppProgress, ParentSettings, StickerDef } from './data/types';
 import { createInitialProgress, loadProgress, saveProgress } from './core/storage';
 import { recordAttempt, togglePriorityBoost } from './core/masteryEngine';
@@ -24,22 +24,33 @@ import { ParentDashboard } from './pages/ParentDashboard';
 import { WhackGame } from './games/WhackGame';
 import { MagicCurtainGame } from './games/MagicCurtainGame';
 import { ContrastActionGame } from './games/ContrastActionGame';
+import { TelescopeSpyGame } from './games/TelescopeSpyGame';
 import { PhonicsHuntGame } from './games/PhonicsHuntGame';
 import { SentenceStageGame } from './games/SentenceStageGame';
 
 export const App: React.FC = () => {
   const initialBoostIds = getInitialBoostIds();
   const [progress, setProgress] = useState<AppProgress>(() => loadProgress(initialBoostIds));
-  const [selectedHero, setSelectedHero] = useState<PupHeroId>('chase');
+  const [selectedWeekNumber, setSelectedWeekNumber] = useState<number>(6);
+  const currentWeek = getWeekByNumber(selectedWeekNumber);
+  const [selectedHero, setSelectedHero] = useState<PupHeroId>('wukong');
   const [audioReady, setAudioReady] = useState(false);
   const [route, setRoute] = useState<'home' | GameRoute>('home');
   const [showBreakModal, setShowBreakModal] = useState(false);
   const [burst, setBurst] = useState<CelebrationBurstData | null>(null);
+  const burstTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (burstTimerRef.current) clearTimeout(burstTimerRef.current);
+    };
+  }, []);
 
   const triggerCelebrate = (headline: string, subline?: string, mood: BuddyMood = 'happy', emoji = '⭐') => {
     const id = Date.now();
+    if (burstTimerRef.current) clearTimeout(burstTimerRef.current);
     setBurst({ id, headline, subline, mood, emoji });
-    setTimeout(() => {
+    burstTimerRef.current = setTimeout(() => {
       setBurst((curr) => (curr && curr.id === id ? null : curr));
     }, 1150);
   };
@@ -70,23 +81,22 @@ export const App: React.FC = () => {
   };
 
   const handleCompleteRound = (stars: number, stepId?: string): StickerDef | null => {
-    let newlyUnlocked: StickerDef | null = null;
+    const locked = currentWeek.stickers.filter((s) => !progress.unlockedStickers.includes(s.id));
+    const newlyUnlocked: StickerDef | null = locked.length > 0 ? locked[0] : null;
     setProgress((prev) => {
-      const locked = ACTIVE_WEEK.stickers.filter((s) => !prev.unlockedStickers.includes(s.id));
-      if (locked.length > 0) {
-        newlyUnlocked = locked[0];
-      }
       const prevSteps = prev.completedSteps ?? [];
       const nextSteps =
         stepId && !prevSteps.includes(stepId) ? [...prevSteps, stepId] : prevSteps;
+      const nextStickers =
+        newlyUnlocked && !prev.unlockedStickers.includes(newlyUnlocked.id)
+          ? [...prev.unlockedStickers, newlyUnlocked.id]
+          : prev.unlockedStickers;
       return {
         ...prev,
         stars: prev.stars + stars,
         sessionsCompleted: prev.sessionsCompleted + 1,
         completedSteps: nextSteps,
-        unlockedStickers: newlyUnlocked
-          ? [...prev.unlockedStickers, newlyUnlocked.id]
-          : prev.unlockedStickers,
+        unlockedStickers: nextStickers,
         updatedAt: Date.now(),
       };
     });
@@ -150,7 +160,7 @@ export const App: React.FC = () => {
               Pup Patrol English
             </h1>
             <p className="text-base font-extrabold text-amber-600 mt-0.5">
-              Week 5 · What Can I Do?
+              Chapter {currentWeek.weekNumber} · {currentWeek.titleEn}
             </p>
           </div>
 
@@ -183,34 +193,39 @@ export const App: React.FC = () => {
 
       {route === 'home' && (
         <HomeIsland
-          week={ACTIVE_WEEK}
+          week={currentWeek}
           progress={progress}
           selectedHero={selectedHero}
           onSelectHero={setSelectedHero}
+          onSelectWeek={(wn) => {
+            setSelectedWeekNumber(wn);
+            if (wn === 6) setSelectedHero('wukong');
+            else if (wn === 5) setSelectedHero('chase');
+          }}
           onNavigate={(next) => setRoute(next)}
         />
       )}
 
       {route === 'whack' && (
         <WhackGame
-          week={ACTIVE_WEEK}
+          week={currentWeek}
           mastery={progress.mastery}
           settings={progress.settings}
           onCelebrate={triggerCelebrate}
           onRecordResult={handleRecordResult}
-          onCompleteRound={(s) => handleCompleteRound(s, 'w5-step-1-whack')}
+          onCompleteRound={(s) => handleCompleteRound(s, `w${currentWeek.weekNumber}-step-1-whack`)}
           onBack={() => setRoute('home')}
         />
       )}
 
       {route === 'curtain' && (
         <MagicCurtainGame
-          week={ACTIVE_WEEK}
+          week={currentWeek}
           mastery={progress.mastery}
           highWinRateMode={progress.settings.highWinRateMode}
           onCelebrate={triggerCelebrate}
           onRecordResult={handleRecordResult}
-          onCompleteRound={(s) => handleCompleteRound(s, 'w5-step-3-curtain')}
+          onCompleteRound={(s) => handleCompleteRound(s, `w${currentWeek.weekNumber}-step-3-curtain`)}
           onBack={() => setRoute('home')}
         />
       )}
@@ -220,38 +235,50 @@ export const App: React.FC = () => {
           hero={selectedHero}
           onCelebrate={triggerCelebrate}
           onRecordResult={handleRecordResult}
-          onCompleteRound={(s) => handleCompleteRound(s, 'w5-step-2-parade')}
+          onCompleteRound={(s) => handleCompleteRound(s, `w${currentWeek.weekNumber}-step-2-parade`)}
+          onBack={() => setRoute('home')}
+        />
+      )}
+
+      {route === 'telescope' && (
+        <TelescopeSpyGame
+          hero={selectedHero}
+          settings={progress.settings}
+          onCelebrate={triggerCelebrate}
+          onRecordResult={handleRecordResult}
+          onCompleteRound={(s) => handleCompleteRound(s, `w${currentWeek.weekNumber}-step-2-telescope`)}
           onBack={() => setRoute('home')}
         />
       )}
 
       {route === 'phonics' && (
         <PhonicsHuntGame
-          phonics={ACTIVE_WEEK.phonics}
+          phonics={currentWeek.phonics}
+          extraPhonics={currentWeek.extraPhonics}
           settings={progress.settings}
           onCelebrate={triggerCelebrate}
           onRecordResult={handleRecordResult}
-          onCompleteRound={(s) => handleCompleteRound(s, 'w5-step-4-phonics')}
+          onCompleteRound={(s) => handleCompleteRound(s, `w${currentWeek.weekNumber}-step-4-phonics`)}
           onBack={() => setRoute('home')}
         />
       )}
 
       {route === 'sentence' && (
         <SentenceStageGame
-          week={ACTIVE_WEEK}
+          week={currentWeek}
           settings={progress.settings}
           hero={selectedHero}
           onSelectHero={setSelectedHero}
           onCelebrate={triggerCelebrate}
           onRecordResult={handleRecordResult}
-          onCompleteRound={(s) => handleCompleteRound(s, 'w5-step-5-sentence')}
+          onCompleteRound={(s) => handleCompleteRound(s, `w${currentWeek.weekNumber}-step-5-sentence`)}
           onBack={() => setRoute('home')}
         />
       )}
 
       {route === 'stickers' && (
         <StickerAlbum
-          stickers={ACTIVE_WEEK.stickers}
+          stickers={currentWeek.stickers}
           unlockedIds={progress.unlockedStickers}
           totalStars={progress.stars}
           onBack={() => setRoute('home')}
@@ -260,7 +287,7 @@ export const App: React.FC = () => {
 
       {route === 'parent' && (
         <ParentDashboard
-          week={ACTIVE_WEEK}
+          week={currentWeek}
           progress={progress}
           onToggleBoost={handleToggleBoost}
           onUpdateSettings={handleUpdateSettings}

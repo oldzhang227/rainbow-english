@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import confetti from 'canvas-confetti';
 import { motion } from 'framer-motion';
 import { Flame, Hand, Snail, Volume2 } from 'lucide-react';
@@ -52,7 +52,35 @@ export const ContrastActionGame: React.FC<ContrastActionGameProps> = ({
   const [flashStop, setFlashStop] = useState(false);
   const [finished, setFinished] = useState(false);
   const [unlockedSticker, setUnlockedSticker] = useState<StickerDef | null>(null);
+
   const lockRef = useRef(false);
+  const mountedRef = useRef(true);
+  const stepTokenRef = useRef(0);
+  const timersRef = useRef<Set<ReturnType<typeof setTimeout>>>(new Set());
+
+  const clearTimers = useCallback(() => {
+    timersRef.current.forEach((t) => clearTimeout(t));
+    timersRef.current.clear();
+  }, []);
+
+  const scheduleTimer = useCallback((fn: () => void, ms: number) => {
+    const t = setTimeout(() => {
+      timersRef.current.delete(t);
+      if (mountedRef.current) fn();
+    }, ms);
+    timersRef.current.add(t);
+    return t;
+  }, []);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      stepTokenRef.current++;
+      clearTimers();
+      audioEngine.stop();
+    };
+  }, [clearTimers]);
 
   const step = STEPS[stepIdx];
 
@@ -61,15 +89,19 @@ export const ContrastActionGame: React.FC<ContrastActionGameProps> = ({
       lockRef.current = false;
       setTapsDone(0);
       setFlashStop(step.mode === 'stop');
-      const t = setTimeout(() => {
+      const t = scheduleTimer(() => {
         void audioEngine.play(step.audioKey);
       }, 260);
-      return () => clearTimeout(t);
+      return () => {
+        clearTimeout(t);
+        timersRef.current.delete(t);
+      };
     }
-  }, [stepIdx, finished, step]);
+  }, [stepIdx, finished, step, scheduleTimer]);
 
   const handleActionChoice = async (choice: 'fast' | 'slow' | 'stop') => {
     if (lockRef.current || !step) return;
+    const myToken = stepTokenRef.current;
 
     if (choice === step.mode) {
       const nextTaps = tapsDone + 1;
@@ -104,8 +136,10 @@ export const ContrastActionGame: React.FC<ContrastActionGameProps> = ({
         }
 
         await audioEngine.playRandomCheer();
+        if (!mountedRef.current || myToken !== stepTokenRef.current) return;
 
-        setTimeout(() => {
+        scheduleTimer(() => {
+          if (myToken !== stepTokenRef.current) return;
           setCelebrating(false);
           if (stepIdx + 1 >= STEPS.length) {
             setBuddyPos(82);
@@ -124,11 +158,16 @@ export const ContrastActionGame: React.FC<ContrastActionGameProps> = ({
   };
 
   const handlePlayAgain = () => {
+    stepTokenRef.current++;
+    clearTimers();
+    audioEngine.stop();
+    lockRef.current = false;
     setFinished(false);
     setUnlockedSticker(null);
     setStepIdx(0);
     setTapsDone(0);
     setBuddyPos(14);
+    setCelebrating(false);
   };
 
   const isFrozen = step?.mode === 'stop' && celebrating;
@@ -149,6 +188,8 @@ export const ContrastActionGame: React.FC<ContrastActionGameProps> = ({
         current={stepIdx + (finished ? 1 : 0)}
         total={STEPS.length}
         onBack={() => {
+          stepTokenRef.current++;
+          clearTimers();
           audioEngine.stop();
           onBack();
         }}
@@ -199,7 +240,6 @@ export const ContrastActionGame: React.FC<ContrastActionGameProps> = ({
               : 'bg-gradient-to-b from-sky-300 via-sky-100 to-emerald-200 border-white'
           }`}
         >
-          {/* Flashing Red/Blue Rescue Siren Bar at top! */}
           <div className="absolute top-3 left-4 right-4 flex items-center justify-between">
             <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-white/85 shadow-sm">
               <motion.span
@@ -226,7 +266,6 @@ export const ContrastActionGame: React.FC<ContrastActionGameProps> = ({
             )}
           </div>
 
-          {/* Passing background clouds */}
           {roadDuration > 0 && (
             <motion.div
               animate={{ x: ['100%', '-120%'] }}
@@ -237,7 +276,6 @@ export const ContrastActionGame: React.FC<ContrastActionGameProps> = ({
             </motion.div>
           )}
 
-          {/* Road & Animated Scrolling Dashed Lane Stripes */}
           <div className="absolute bottom-0 inset-x-0 h-20 bg-slate-700 border-t-4 border-emerald-500 overflow-hidden">
             {roadDuration > 0 && (
               <motion.div
@@ -252,12 +290,10 @@ export const ContrastActionGame: React.FC<ContrastActionGameProps> = ({
             )}
           </div>
 
-          {/* Destination Tree on right */}
           <div className="absolute right-2 bottom-10 pointer-events-none">
             <VocabArt artId="tree" className="w-28 h-28 sm:w-32 sm:h-32" />
           </div>
 
-          {/* Moving Rescue Pup Hero with Turbo Flame */}
           <motion.div
             animate={{ left: `${buddyPos}%` }}
             transition={{ type: 'spring', stiffness: step?.mode === 'fast' ? 160 : 35, damping: 14 }}

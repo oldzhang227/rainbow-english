@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import confetti from 'canvas-confetti';
 import { motion } from 'framer-motion';
 import { ArrowRight, Sparkles, Star, Volume2 } from 'lucide-react';
@@ -27,7 +27,7 @@ interface SentenceStageGameProps {
   onBack: () => void;
 }
 
-const TEACHER_COMMANDS: Array<{
+const WEEK5_TEACHER_COMMANDS: Array<{
   id: string;
   label: string;
   artId: 'kick' | 'play' | 'carry' | 'fly' | 'jump' | 'fast' | 'slow' | 'stop';
@@ -44,6 +44,25 @@ const TEACHER_COMMANDS: Array<{
   { id: 'w5-fast', label: 'Run Fast!', artId: 'fast', mood: 'run', sfx: 'turbo_rev', audioKey: 's_i_can_run_fast', replyText: 'VROOOM!! I can run FAST!' },
   { id: 'w5-slow', label: 'Walk Slow!', artId: 'slow', mood: 'walk', sfx: 'gentle', audioKey: 's_i_can_walk_slow', replyText: 'Slooooow... I can walk slow!' },
   { id: 'w1-run', label: 'Stop!', artId: 'stop', mood: 'freeze', sfx: 'screech', audioKey: 'cmd_stop', replyText: 'SCREECH!! STOP! Freeze!' },
+];
+
+const WEEK6_TEACHER_COMMANDS: Array<{
+  id: string;
+  label: string;
+  artId: 'dog' | 'cat' | 'penguin' | 'horse' | 'bull' | 'climb' | 'sleep' | 'tiger';
+  mood: BuddyMood;
+  sfx: SfxName;
+  audioKey: string;
+  replyText: string;
+}> = [
+  { id: 'w6-dog', label: 'Dog!', artId: 'dog', mood: 'happy', sfx: 'boing', audioKey: 's_that_is_a_dog', replyText: 'WOOF WOOF! That is a dog!' },
+  { id: 'w6-cat', label: 'Cat!', artId: 'cat', mood: 'play', sfx: 'giggle', audioKey: 's_that_is_a_cat', replyText: 'MEOW! That is a cat!' },
+  { id: 'w6-penguin', label: 'Penguin!', artId: 'penguin', mood: 'walk', sfx: 'pop', audioKey: 's_that_is_a_penguin', replyText: 'WADDLE! That is a penguin!' },
+  { id: 'w6-horse', label: 'Horse!', artId: 'horse', mood: 'run', sfx: 'turbo_rev', audioKey: 's_that_is_a_horse', replyText: 'NEIGH! Clip-clop! That is a horse!' },
+  { id: 'w6-bull', label: 'Bull!', artId: 'bull', mood: 'kick', sfx: 'bonk', audioKey: 's_that_is_a_bull', replyText: 'MOOO! Strong! That is a bull!' },
+  { id: 'w6-climb', label: 'Climb!', artId: 'climb', mood: 'jump', sfx: 'slide_up', audioKey: 's_i_can_climb', replyText: 'UP UP UP! I can climb!' },
+  { id: 'w6-sleep', label: 'Sleep!', artId: 'sleep', mood: 'freeze', sfx: 'gentle', audioKey: 's_time_to_sleep', replyText: 'Shhh... Goodnight! Time to sleep!' },
+  { id: 'w4-tiger', label: 'Tiger!', artId: 'tiger', mood: 'happy', sfx: 'cheer', audioKey: 'yes_tiger', replyText: 'ROAR!! That is a tiger!' },
 ];
 
 /**
@@ -76,9 +95,45 @@ export const SentenceStageGame: React.FC<SentenceStageGameProps> = ({
   const [finished, setFinished] = useState(false);
   const [unlockedSticker, setUnlockedSticker] = useState<StickerDef | null>(null);
 
+  const mountedRef = useRef(true);
+  const actionTokenRef = useRef(0);
+  const timersRef = useRef<Set<ReturnType<typeof setTimeout>>>(new Set());
+  const teacherCountRef = useRef(0);
+
+  const teacherCommands = week.weekNumber === 6 ? WEEK6_TEACHER_COMMANDS : WEEK5_TEACHER_COMMANDS;
   const sentences = week.sentences.slice(0, 5);
   const current = sentences[idx];
   const answerWords = current ? current.answerText.split(' ') : [];
+
+  const clearAllTimers = useCallback(() => {
+    timersRef.current.forEach((t) => clearTimeout(t));
+    timersRef.current.clear();
+  }, []);
+
+  const scheduleTimer = useCallback((fn: () => void, ms: number) => {
+    const t = setTimeout(() => {
+      timersRef.current.delete(t);
+      if (mountedRef.current) fn();
+    }, ms);
+    timersRef.current.add(t);
+    return t;
+  }, []);
+
+  const cancelOngoingDemo = useCallback(() => {
+    actionTokenRef.current++;
+    clearAllTimers();
+    setKaraokeWordIdx(-1);
+  }, [clearAllTimers]);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      actionTokenRef.current++;
+      clearAllTimers();
+      audioEngine.stop();
+    };
+  }, [clearAllTimers]);
 
   const getActionMoodAndSfx = (artId: string, actionMode: string): { mood: BuddyMood; sfx: SfxName } => {
     if (actionMode === 'cant') return { mood: 'fly_cant', sfx: 'slide_down_bonk' };
@@ -92,26 +147,44 @@ export const SentenceStageGame: React.FC<SentenceStageGameProps> = ({
   };
 
   // Run rhythmic karaoke word bounce across the sentence to guide pronunciation!
-  const playDemoWithKaraoke = async (s: NonNullable<typeof current>) => {
-    const words = s.answerText.split(' ');
-    const { mood, sfx } = getActionMoodAndSfx(s.artId, s.actionMode);
-    setBuddyMood('talking');
-    await audioEngine.play(s.questionAudioKey);
-    audioEngine.playSfx(sfx);
-    setBuddyMood(mood);
+  // Cancels immediately if child taps Mic, Next, Back, or switches tab.
+  const playDemoWithKaraoke = useCallback(
+    async (s: NonNullable<typeof current>) => {
+      cancelOngoingDemo();
+      const myToken = actionTokenRef.current;
+      const words = s.answerText.split(' ');
+      const { mood, sfx } = getActionMoodAndSfx(s.artId, s.actionMode);
 
-    // Bounce each word one by one in rhythm!
-    const timers: ReturnType<typeof setTimeout>[] = [];
-    words.forEach((_, wIdx) => {
-      timers.push(setTimeout(() => setKaraokeWordIdx(wIdx), 180 + wIdx * 240));
-    });
-    timers.push(setTimeout(() => setKaraokeWordIdx(-1), 350 + words.length * 260));
+      setBuddyMood('talking');
+      const okQ = await audioEngine.play(s.questionAudioKey);
+      if (!okQ || !mountedRef.current || myToken !== actionTokenRef.current) {
+        if (mountedRef.current && myToken === actionTokenRef.current) {
+          setBuddyMood('idle');
+        }
+        return;
+      }
 
-    await audioEngine.play(s.answerAudioKey);
-    timers.forEach(clearTimeout);
-    setKaraokeWordIdx(-1);
-    setBuddyMood('idle');
-  };
+      audioEngine.playSfx(sfx);
+      setBuddyMood(mood);
+
+      // Bounce each word one by one in rhythm!
+      words.forEach((_, wIdx) => {
+        scheduleTimer(() => {
+          if (myToken === actionTokenRef.current) setKaraokeWordIdx(wIdx);
+        }, 180 + wIdx * 240);
+      });
+      scheduleTimer(() => {
+        if (myToken === actionTokenRef.current) setKaraokeWordIdx(-1);
+      }, 350 + words.length * 260);
+
+      await audioEngine.play(s.answerAudioKey);
+      if (!mountedRef.current || myToken !== actionTokenRef.current) return;
+      clearAllTimers();
+      setKaraokeWordIdx(-1);
+      setBuddyMood('idle');
+    },
+    [cancelOngoingDemo, clearAllTimers, scheduleTimer],
+  );
 
   useEffect(() => {
     if (finished) return;
@@ -119,20 +192,27 @@ export const SentenceStageGame: React.FC<SentenceStageGameProps> = ({
       setSpokeBanner(null);
       setRepeatCount(0);
       setKaraokeWordIdx(-1);
-      const t = setTimeout(() => {
+      const t = scheduleTimer(() => {
         void playDemoWithKaraoke(current);
       }, 260);
-      return () => clearTimeout(t);
+      return () => {
+        clearTimeout(t);
+        timersRef.current.delete(t);
+      };
     } else if (mode === 'teacher') {
-      const t = setTimeout(() => {
+      const t = scheduleTimer(() => {
         void audioEngine.play('teacher_mode');
       }, 240);
-      return () => clearTimeout(t);
+      return () => {
+        clearTimeout(t);
+        timersRef.current.delete(t);
+      };
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mode, idx, finished]);
+  }, [mode, idx, finished, current, playDemoWithKaraoke, scheduleTimer]);
 
-  const advanceStage = () => {
+  const advanceStage = useCallback(() => {
+    cancelOngoingDemo();
+    audioEngine.stop();
     setBuddyMood('idle');
     setRepeatCount(0);
     setSpokeBanner(null);
@@ -143,10 +223,13 @@ export const SentenceStageGame: React.FC<SentenceStageGameProps> = ({
     } else {
       setIdx((i) => i + 1);
     }
-  };
+  }, [cancelOngoingDemo, idx, onCompleteRound, sentences.length]);
 
   const handleVoiceSuccess = async (res: VoiceCaptureResult) => {
-    if (!current) return;
+    if (!current || !mountedRef.current) return;
+    cancelOngoingDemo();
+    const myToken = actionTokenRef.current;
+
     const nextRepeat = repeatCount + 1;
     setRepeatCount(nextRepeat);
     onRecordResult(current.id, true);
@@ -170,28 +253,40 @@ export const SentenceStageGame: React.FC<SentenceStageGameProps> = ({
         // ignore
       }
       await audioEngine.play('cheer_3');
-      setTimeout(advanceStage, 750);
+      if (!mountedRef.current || myToken !== actionTokenRef.current) return;
+      scheduleTimer(() => {
+        if (myToken === actionTokenRef.current) advanceStage();
+      }, 750);
     } else if (nextRepeat === 2) {
       audioEngine.playSfx('slide_up');
-      setSpokeBanner(res.keywordMatched ? '🌟 SUPER MATCH!! ONE LAST GIANT SHOUT!!' : '🔥 2x!! ONE LAST MEGA GIANT SHOUT!!');
+      setSpokeBanner(
+        res.keywordMatched ? '🌟 SUPER MATCH!! ONE LAST GIANT SHOUT!!' : '🔥 2x!! ONE LAST MEGA GIANT SHOUT!!',
+      );
       onCelebrate?.('SUPER LOUD!!', '1 More Time!!', 'jump', '🔥');
       await audioEngine.play('speak_more_2');
-      setBuddyMood('idle');
+      if (mountedRef.current && myToken === actionTokenRef.current) setBuddyMood('idle');
     } else {
       audioEngine.playSfx('boing');
-      setSpokeBanner(res.keywordMatched ? '🌟 SUPER MATCH!! SHOUT IT LOUDER!' : '🎉 AWESOME!! SHOUT IT AGAIN LOUDER!');
+      setSpokeBanner(
+        res.keywordMatched ? '🌟 SUPER MATCH!! SHOUT IT LOUDER!' : '🎉 AWESOME!! SHOUT IT AGAIN LOUDER!',
+      );
       onCelebrate?.('GREAT VOICE!!', current.answerText, mood, '🎤');
       await audioEngine.play('speak_more_1');
-      setBuddyMood('idle');
+      if (mountedRef.current && myToken === actionTokenRef.current) setBuddyMood('idle');
     }
   };
 
-  const handleTeacherCommand = async (cmd: (typeof TEACHER_COMMANDS)[number]) => {
+  const handleTeacherCommand = async (cmd: (typeof teacherCommands)[number]) => {
+    if (!mountedRef.current || finished) return;
+    cancelOngoingDemo();
+    const myToken = actionTokenRef.current;
+
     audioEngine.playSfx(cmd.sfx);
     setBuddyMood(cmd.mood);
     setTeacherReply(cmd.replyText);
     onRecordResult(cmd.id, true);
-    const nextCount = teacherCount + 1;
+    const nextCount = teacherCountRef.current + 1;
+    teacherCountRef.current = nextCount;
     setTeacherCount(nextCount);
     try {
       confetti({
@@ -203,7 +298,10 @@ export const SentenceStageGame: React.FC<SentenceStageGameProps> = ({
       // ignore
     }
     await audioEngine.play(cmd.audioKey);
-    setTimeout(() => setBuddyMood('idle'), 1150);
+    if (!mountedRef.current || myToken !== actionTokenRef.current) return;
+    scheduleTimer(() => {
+      if (myToken === actionTokenRef.current) setBuddyMood('idle');
+    }, 1150);
     if (nextCount === 6) {
       const sticker = onCompleteRound(5);
       setUnlockedSticker(sticker);
@@ -213,17 +311,28 @@ export const SentenceStageGame: React.FC<SentenceStageGameProps> = ({
 
   const handleTeacherVoiceCommand = async (res: VoiceCaptureResult) => {
     const matched =
-      TEACHER_COMMANDS.find((c) => res.transcript.toLowerCase().includes(c.artId)) ??
-      TEACHER_COMMANDS[Math.floor(Math.random() * TEACHER_COMMANDS.length)];
+      teacherCommands.find((c) => res.transcript.toLowerCase().includes(c.artId)) ??
+      teacherCommands[Math.floor(Math.random() * teacherCommands.length)];
     await handleTeacherCommand(matched);
   };
 
   const handlePlayAgain = () => {
+    cancelOngoingDemo();
+    audioEngine.stop();
+    teacherCountRef.current = 0;
     setFinished(false);
     setUnlockedSticker(null);
     setIdx(0);
     setRepeatCount(0);
     setTeacherCount(0);
+    setBuddyMood('idle');
+  };
+
+  const switchMode = (next: 'stage' | 'teacher') => {
+    cancelOngoingDemo();
+    audioEngine.stop();
+    audioEngine.playSfx('boing');
+    setMode(next);
     setBuddyMood('idle');
   };
 
@@ -236,6 +345,7 @@ export const SentenceStageGame: React.FC<SentenceStageGameProps> = ({
         current={mode === 'stage' ? idx + (finished ? 1 : 0) : Math.min(6, teacherCount)}
         total={mode === 'stage' ? sentences.length : 6}
         onBack={() => {
+          cancelOngoingDemo();
           audioEngine.stop();
           onBack();
         }}
@@ -253,11 +363,7 @@ export const SentenceStageGame: React.FC<SentenceStageGameProps> = ({
         <div className="flex justify-center gap-2">
           <button
             type="button"
-            onClick={() => {
-              audioEngine.playSfx('boing');
-              setMode('stage');
-              setBuddyMood('idle');
-            }}
+            onClick={() => switchMode('stage')}
             className={`px-5 py-2 rounded-full font-extrabold text-sm sm:text-base transition ${
               mode === 'stage'
                 ? 'bg-blue-600 text-white shadow-md'
@@ -268,11 +374,7 @@ export const SentenceStageGame: React.FC<SentenceStageGameProps> = ({
           </button>
           <button
             type="button"
-            onClick={() => {
-              audioEngine.playSfx('boing');
-              setMode('teacher');
-              setBuddyMood('idle');
-            }}
+            onClick={() => switchMode('teacher')}
             className={`px-5 py-2 rounded-full font-extrabold text-sm sm:text-base transition ${
               mode === 'teacher'
                 ? 'bg-red-500 text-white shadow-md'
@@ -310,7 +412,10 @@ export const SentenceStageGame: React.FC<SentenceStageGameProps> = ({
             <motion.button
               type="button"
               whileTap={{ scale: 0.94 }}
-              onClick={() => void audioEngine.play(current.questionAudioKey)}
+              onClick={() => {
+                cancelOngoingDemo();
+                void audioEngine.play(current.questionAudioKey);
+              }}
               className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-white border-4 border-sky-200 shadow-sm text-xl sm:text-2xl font-black text-sky-700"
             >
               <Volume2 className="w-6 h-6 text-sky-500" />
@@ -415,7 +520,10 @@ export const SentenceStageGame: React.FC<SentenceStageGameProps> = ({
                         ? 'LOUDER!! 🐯'
                         : 'MEGA GIANT SHOUT!! 🚀'
                   }
-                  onListeningChange={setListening}
+                  onListeningChange={(isL) => {
+                    if (isL) cancelOngoingDemo();
+                    setListening(isL);
+                  }}
                   onEchoingChange={setEchoing}
                   onVolumeChange={setVoiceLevel}
                   onSuccess={(res) => void handleVoiceSuccess(res)}
@@ -457,10 +565,13 @@ export const SentenceStageGame: React.FC<SentenceStageGameProps> = ({
               <MagicMicButton
                 compact
                 label="SHOUT COMMAND!"
-                expectedKeywords={['kick', 'play', 'carry', 'fly', 'jump', 'fast', 'slow', 'stop']}
+                expectedKeywords={teacherCommands.map((c) => c.artId)}
                 enableVoiceEcho={settings.enableVoiceEcho}
                 enableKeywordAsr={settings.enableKeywordAsr}
-                onListeningChange={setListening}
+                onListeningChange={(isL) => {
+                  if (isL) cancelOngoingDemo();
+                  setListening(isL);
+                }}
                 onEchoingChange={setEchoing}
                 onVolumeChange={setVoiceLevel}
                 onSuccess={(res) => void handleTeacherVoiceCommand(res)}
@@ -468,7 +579,7 @@ export const SentenceStageGame: React.FC<SentenceStageGameProps> = ({
             </div>
 
             <div className="w-full grid grid-cols-2 sm:grid-cols-4 gap-3">
-              {TEACHER_COMMANDS.map((cmd) => (
+              {teacherCommands.map((cmd) => (
                 <motion.button
                   key={cmd.label}
                   type="button"

@@ -12,7 +12,7 @@ import {
   Upload,
   Volume2,
 } from 'lucide-react';
-import { APP_VERSION, forceRefreshApp } from '../main';
+import { APP_VERSION, forceRefreshApp } from '../core/pwaUpdate';
 import { VoiceAuditionModal } from '../components/VoiceAuditionModal';
 import type { AppProgress, ParentSettings, WeekUnit } from '../data/types';
 import { getItemMastery, getMasteryLevel } from '../core/masteryEngine';
@@ -63,25 +63,47 @@ export const ParentDashboard: React.FC<ParentDashboardProps> = ({
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [showAudition, setShowAudition] = useState(false);
   const captureRef = useRef<ActiveCaptureHandle | null>(null);
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      if (captureRef.current) {
+        captureRef.current.stop();
+        captureRef.current = null;
+      }
+      audioEngine.stop();
+    };
+  }, []);
 
   useEffect(() => {
     if (unlocked) {
-      void listCustomAudioKeys().then(setCustomKeys);
+      void listCustomAudioKeys().then((keys) => {
+        if (mountedRef.current) setCustomKeys(keys);
+      });
     }
   }, [unlocked]);
 
+  const allPhonics = useMemo(
+    () => [week.phonics, ...(week.extraPhonics ?? [])],
+    [week.phonics, week.extraPhonics],
+  );
+
   const voiceStudioItems = useMemo(
     () => [
-      {
-        key: week.phonics.phonemePureKey,
-        label: `字母 ${week.phonics.upper}/${week.phonics.lower} 单音素 ${week.phonics.ipa}`,
-        hint: '🔥 强烈推荐：家长或外教可亲声录下最纯粹的轻辅音 /t/！',
-      },
-      {
-        key: week.phonics.phonemeAudioKey,
-        label: `字母 ${week.phonics.upper}/${week.phonics.lower} 完整示范`,
-        hint: 'T says tuh! Tuh, tuh, tree!',
-      },
+      ...allPhonics.flatMap((ph) => [
+        {
+          key: ph.phonemePureKey,
+          label: `字母 ${ph.upper}/${ph.lower} 单音素 ${ph.ipa}`,
+          hint: `🔥 强烈推荐：家长或外教可亲声录下最纯粹的轻辅音 ${ph.ipa}！`,
+        },
+        {
+          key: ph.phonemeAudioKey,
+          label: `字母 ${ph.upper}/${ph.lower} 完整示范`,
+          hint: ph.parentZh,
+        },
+      ]),
       ...week.vocab.map((v) => ({
         key: v.audioKey,
         label: `${v.word} — ${v.parentZh}`,
@@ -93,7 +115,7 @@ export const ParentDashboard: React.FC<ParentDashboardProps> = ({
         hint: s.parentZh,
       })),
     ],
-    [week],
+    [week, allPhonics],
   );
 
   const handleToggleRecord = async (audioKey: string) => {
@@ -104,24 +126,37 @@ export const ParentDashboard: React.FC<ParentDashboardProps> = ({
     if (recordingKey) return;
 
     setStatusMsg(null);
+    audioEngine.stop();
     setRecordingKey(audioKey);
     const handle = startVoiceCapture({ maxDurationMs: 5000, silenceStopMs: 2200 });
     captureRef.current = handle;
 
     const result = await handle.promise;
     captureRef.current = null;
+    if (!mountedRef.current) return;
     setRecordingKey(null);
 
     if (result.error) {
-      setStatusMsg('无法访问麦克风：请确认已通过 HTTPS 访问并在浏览器中允许麦克风权限。');
+      const msgMap = {
+        insecure_context: '当前非 HTTPS 安全链接，浏览器禁止开启麦克风。请使用 HTTPS 地址访问。',
+        permission_denied: '麦克风权限被拒绝：请在 Safari / 浏览器设置中允许本站使用麦克风后重试。',
+        not_found: '未检测到可用麦克风设备，请检查耳麦或系统录音权限。',
+        busy: '麦克风正被其他应用占用，请稍候 1 秒后重试。',
+        unsupported: '当前浏览器环境不支持网页录音。',
+        unknown: '麦克风启动失败，请刷新页面或检查系统权限后重试。',
+      } as const;
+      setStatusMsg(msgMap[result.error]);
       return;
     }
     if (result.blob) {
       await saveCustomAudio(audioKey, result.blob);
       const keys = await listCustomAudioKeys();
+      if (!mountedRef.current) return;
       setCustomKeys(keys);
       setStatusMsg('已保存您的自定义录音！游戏内将优先播放您的声音。');
       await audioEngine.play(audioKey);
+    } else {
+      setStatusMsg('未采集到音频数据，请对着麦克风大声说话后再试一次。');
     }
   };
 
@@ -277,39 +312,41 @@ export const ParentDashboard: React.FC<ParentDashboardProps> = ({
               </p>
             </div>
 
-            {/* Phonics Priority Row */}
+            {/* Phonics Priority Rows */}
             <div className="rounded-2xl bg-white border border-slate-200 p-4">
               <h2 className="font-black text-base mb-3">字母与单音素</h2>
-              {(() => {
-                const m = getItemMastery(progress.mastery, week.phonics.id);
-                return (
-                  <div className="flex items-center justify-between gap-3">
-                    <div>
-                      <div className="font-bold text-slate-800">{week.phonics.parentZh}</div>
-                      <div className="text-xs text-slate-500 mt-0.5">
-                        已练习 {m.exposures} 次 · 连对 {m.streak} 次
+              <div className="divide-y divide-slate-100">
+                {allPhonics.map((ph) => {
+                  const m = getItemMastery(progress.mastery, ph.id);
+                  return (
+                    <div key={ph.id} className="py-2.5 first:pt-0 last:pb-0 flex items-center justify-between gap-3">
+                      <div>
+                        <div className="font-bold text-slate-800">{ph.parentZh}</div>
+                        <div className="text-xs text-slate-500 mt-0.5">
+                          已练习 {m.exposures} 次 · 连对 {m.streak} 次
+                        </div>
                       </div>
+                      <button
+                        type="button"
+                        onClick={() => onToggleBoost(ph.id)}
+                        className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-extrabold border transition ${
+                          m.priorityBoost
+                            ? 'bg-orange-500 text-white border-orange-500'
+                            : 'bg-slate-50 text-slate-600 border-slate-200'
+                        }`}
+                      >
+                        <Flame className="w-4 h-4" />
+                        <span>{m.priorityBoost ? '重点强化中' : '加入强化'}</span>
+                      </button>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => onToggleBoost(week.phonics.id)}
-                      className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-extrabold border transition ${
-                        m.priorityBoost
-                          ? 'bg-orange-500 text-white border-orange-500'
-                          : 'bg-slate-50 text-slate-600 border-slate-200'
-                      }`}
-                    >
-                      <Flame className="w-4 h-4" />
-                      <span>{m.priorityBoost ? '重点强化中' : '加入强化'}</span>
-                    </button>
-                  </div>
-                );
-              })()}
+                  );
+                })}
+              </div>
             </div>
 
             {/* Vocabulary List */}
             <div className="rounded-2xl bg-white border border-slate-200 p-4">
-              <h2 className="font-black text-base mb-3">第 5 周核心词汇与复习动词（{week.vocab.length} 词）</h2>
+              <h2 className="font-black text-base mb-3">第 {week.weekNumber} 周核心词汇与复习词（{week.vocab.length} 词）</h2>
               <div className="divide-y divide-slate-100">
                 {week.vocab.map((v) => {
                   const m = getItemMastery(progress.mastery, v.id);
@@ -574,7 +611,7 @@ export const ParentDashboard: React.FC<ParentDashboardProps> = ({
             <div className="rounded-2xl bg-white border border-slate-200 p-5 text-sm text-slate-600 space-y-2">
               <h3 className="font-black text-base text-slate-800">📱 iPhone / iPad 最佳体验指引（PWA 全屏离线）</h3>
               <ol className="list-decimal pl-5 space-y-1">
-                <li>在 iPad / iPhone 上使用 <strong>Safari 浏览器</strong>打开腾讯云 EdgeOne Pages 提供的 HTTPS 链接。</li>
+                <li>在 iPad / iPhone 上使用 <strong>Safari 浏览器</strong>打开本站 HTTPS 链接。</li>
                 <li>点击底部或顶部的 <strong>分享按钮（方框带向上箭头）</strong> → 选择 <strong>“添加到主屏幕”</strong>。</li>
                 <li>之后直接从桌面 <strong>HappyLearn</strong> 彩虹图标打开，即可享受无地址栏全屏 App 体验，且断网也可离线畅玩！</li>
               </ol>

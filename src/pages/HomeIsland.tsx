@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import confetti from 'canvas-confetti';
 import { motion } from 'framer-motion';
 import { Award, Check, Lock, Play, Settings, Shield, Star, Trophy } from 'lucide-react';
@@ -16,6 +16,7 @@ export type GameRoute =
   | 'whack'
   | 'curtain'
   | 'parade'
+  | 'telescope'
   | 'phonics'
   | 'sentence'
   | 'stickers'
@@ -95,11 +96,74 @@ export const WEEK5_LINEAR_STEPS: LinearMissionStep[] = [
   },
 ];
 
+export const WEEK6_LINEAR_STEPS: LinearMissionStep[] = [
+  {
+    stepId: 'w6-step-1-whack',
+    stepNum: 1,
+    route: 'whack',
+    emoji: '🔨',
+    title: '1. Listen & Tap',
+    subtitle: 'Dog · Cat · Penguin · Horse',
+    color: 'from-sky-500 to-blue-600',
+    ring: 'ring-sky-300',
+    offsetClass: '-translate-x-8 sm:-translate-x-16',
+  },
+  {
+    stepId: 'w6-step-2-telescope',
+    stepNum: 2,
+    route: 'telescope',
+    emoji: '🔭',
+    title: '2. Lookout Telescope',
+    subtitle: "What's That? Far Away!",
+    color: 'from-indigo-500 to-violet-600',
+    ring: 'ring-indigo-300',
+    offsetClass: 'translate-x-10 sm:translate-x-20',
+  },
+  {
+    stepId: 'w6-step-3-curtain',
+    stepNum: 3,
+    route: 'curtain',
+    emoji: '🎪',
+    title: '3. Magic Theater',
+    subtitle: "What's missing? · Rhythm",
+    color: 'from-pink-500 to-rose-500',
+    ring: 'ring-pink-300',
+    offsetClass: '-translate-x-10 sm:-translate-x-20',
+  },
+  {
+    stepId: 'w6-step-4-phonics',
+    stepNum: 4,
+    route: 'phonics',
+    emoji: '🔍',
+    title: '4. Letters C/c & P/p',
+    subtitle: 'Cat /k/ · Penguin /p/',
+    color: 'from-amber-400 to-orange-500',
+    ring: 'ring-amber-300',
+    offsetClass: 'translate-x-8 sm:translate-x-16',
+  },
+  {
+    stepId: 'w6-step-5-sentence',
+    stepNum: 5,
+    route: 'sentence',
+    emoji: '🎤',
+    title: '5. Shout & Captain!',
+    subtitle: 'That Is A... · Grow Giant',
+    color: 'from-emerald-400 to-teal-500',
+    ring: 'ring-emerald-300',
+    offsetClass: 'translate-x-0',
+  },
+];
+
+export function getLinearStepsForWeek(weekNumber: number): LinearMissionStep[] {
+  return weekNumber === 6 ? WEEK6_LINEAR_STEPS : WEEK5_LINEAR_STEPS;
+}
+
 interface HomeIslandProps {
   week: WeekUnit;
   progress: AppProgress;
   selectedHero: PupHeroId;
   onSelectHero: (hero: PupHeroId) => void;
+  onSelectWeek: (weekNumber: number) => void;
   onNavigate: (route: GameRoute) => void;
 }
 
@@ -110,34 +174,36 @@ export const HomeIsland: React.FC<HomeIslandProps> = ({
   progress,
   selectedHero,
   onSelectHero,
+  onSelectWeek,
   onNavigate,
 }) => {
-  const [holdingParent, setHoldingParent] = useState(false);
   const [buddyMood, setBuddyMood] = useState<BuddyMood>('idle');
   const [giggleCount, setGiggleCount] = useState(0);
   const [lockedNotice, setLockedNotice] = useState<string | null>(null);
-  const holdTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const timersRef = useRef<Set<ReturnType<typeof setTimeout>>>(new Set());
 
+  useEffect(() => {
+    const timers = timersRef.current;
+    return () => {
+      timers.forEach((t) => clearTimeout(t));
+      timers.clear();
+    };
+  }, []);
+
+  const scheduleTimer = (fn: () => void, ms: number) => {
+    const t = setTimeout(() => {
+      timersRef.current.delete(t);
+      fn();
+    }, ms);
+    timersRef.current.add(t);
+  };
+
+  const linearSteps = getLinearStepsForWeek(week.weekNumber);
   const completed = progress.completedSteps ?? [];
+  const completedInChapter = linearSteps.filter((s) => completed.includes(s.stepId));
   const nextStep =
-    WEEK5_LINEAR_STEPS.find((s) => !completed.includes(s.stepId)) ?? WEEK5_LINEAR_STEPS[0];
-  const chapterComplete = WEEK5_LINEAR_STEPS.every((s) => completed.includes(s.stepId));
-
-  const startHold = () => {
-    setHoldingParent(true);
-    holdTimer.current = setTimeout(() => {
-      setHoldingParent(false);
-      onNavigate('parent');
-    }, 1200);
-  };
-
-  const cancelHold = () => {
-    setHoldingParent(false);
-    if (holdTimer.current) {
-      clearTimeout(holdTimer.current);
-      holdTimer.current = null;
-    }
-  };
+    linearSteps.find((s) => !completed.includes(s.stepId)) ?? linearSteps[0];
+  const chapterComplete = linearSteps.every((s) => completed.includes(s.stepId));
 
   const handleTickleBuddy = () => {
     audioEngine.playSfx('giggle');
@@ -155,7 +221,7 @@ export const HomeIsland: React.FC<HomeIslandProps> = ({
     } catch {
       // ignore
     }
-    setTimeout(() => setBuddyMood('idle'), 950);
+    scheduleTimer(() => setBuddyMood('idle'), 950);
   };
 
   return (
@@ -186,16 +252,8 @@ export const HomeIsland: React.FC<HomeIslandProps> = ({
 
         <button
           type="button"
-          onPointerDown={startHold}
-          onPointerUp={cancelHold}
-          onPointerLeave={cancelHold}
-          onPointerCancel={cancelHold}
           onClick={() => onNavigate('parent')}
-          className={`flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-bold transition ${
-            holdingParent
-              ? 'bg-blue-600 text-white scale-105'
-              : 'bg-white/85 text-slate-600 border border-slate-200 hover:bg-white'
-          }`}
+          className="flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-bold transition bg-white/85 text-slate-600 border border-slate-200 hover:bg-white"
           title="Parent Center"
         >
           <Settings className="w-4 h-4" />
@@ -211,7 +269,7 @@ export const HomeIsland: React.FC<HomeIslandProps> = ({
               📚 Chapter Directory
             </span>
             <span className="text-xs font-extrabold text-amber-700 bg-amber-100 px-2.5 py-0.5 rounded-full">
-              Ch.{week.weekNumber}: {completed.length}/{WEEK5_LINEAR_STEPS.length} Steps
+              Ch.{week.weekNumber}: {completedInChapter.length}/{linearSteps.length} Steps
             </span>
           </div>
 
@@ -226,10 +284,11 @@ export const HomeIsland: React.FC<HomeIslandProps> = ({
                     if (ch.ready) {
                       setLockedNotice(null);
                       audioEngine.playSfx('pop');
+                      onSelectWeek(ch.weekNumber);
                     } else {
                       audioEngine.playSfx('gentle');
                       setLockedNotice(`Chapter ${ch.weekNumber} (${ch.themeEmoji} ${ch.themeLabel}) coming soon!`);
-                      setTimeout(() => setLockedNotice(null), 2600);
+                      scheduleTimer(() => setLockedNotice(null), 2600);
                     }
                   }}
                   className={`shrink-0 w-36 rounded-2xl p-2.5 border-2 text-left transition flex flex-col gap-0.5 ${
@@ -291,7 +350,7 @@ export const HomeIsland: React.FC<HomeIslandProps> = ({
                         audioEngine.playSfx('boing');
                         onSelectHero(h.id);
                         setBuddyMood('happy');
-                        setTimeout(() => setBuddyMood('idle'), 650);
+                        scheduleTimer(() => setBuddyMood('idle'), 650);
                       }}
                       className={`px-3 py-1 rounded-full text-xs font-black flex items-center gap-1 transition border-2 ${
                         active
@@ -352,7 +411,7 @@ export const HomeIsland: React.FC<HomeIslandProps> = ({
             {/* Vertical dashed adventure trail line */}
             <div className="absolute top-10 bottom-14 left-1/2 -translate-x-1/2 w-2 border-l-4 border-dashed border-amber-300 pointer-events-none" />
 
-            {WEEK5_LINEAR_STEPS.map((step) => {
+            {linearSteps.map((step) => {
               const isDone = completed.includes(step.stepId);
               const isCurrent = nextStep.stepId === step.stepId && !chapterComplete;
 
@@ -432,7 +491,9 @@ export const HomeIsland: React.FC<HomeIslandProps> = ({
             >
               <Trophy className={`w-8 h-8 ${chapterComplete ? 'text-blue-950' : 'text-amber-500'}`} />
               <span>
-                {chapterComplete ? '🏆 Chapter 5 Master! Open Badges!' : '🏆 Chapter 5 Badge Chest'}
+                {chapterComplete
+                  ? `🏆 Chapter ${week.weekNumber} Master! Open Badges!`
+                  : `🏆 Chapter ${week.weekNumber} Badge Chest`}
               </span>
             </motion.button>
           </div>

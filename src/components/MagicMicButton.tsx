@@ -1,12 +1,14 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import confetti from 'canvas-confetti';
 import { Mic, Square, Volume2 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { audioEngine, type VoiceEffectMode } from '../core/audioEngine';
 import {
   isMicSupported,
+  isSecureMicContext,
   startVoiceCapture,
   type ActiveCaptureHandle,
+  type VoiceCaptureError,
   type VoiceCaptureResult,
 } from '../core/voiceInputEngine';
 
@@ -28,6 +30,23 @@ const VOICE_MODES: Array<{ id: VoiceEffectMode; emoji: string; label: string }> 
   { id: 'robot', emoji: '🤖', label: 'Echo' },
 ];
 
+function getErrorHint(err: VoiceCaptureError): string {
+  switch (err) {
+    case 'insecure_context':
+      return 'Mic needs HTTPS link — tap the picture to shout along!';
+    case 'permission_denied':
+      return 'Please allow Microphone in Safari/Settings, then tap again!';
+    case 'not_found':
+      return 'No microphone found — tap the picture to shout along!';
+    case 'busy':
+      return 'Microphone is busy — wait a second and tap again!';
+    case 'unsupported':
+      return 'Browser mic unavailable — tap the picture to shout along!';
+    default:
+      return 'Mic could not start — tap to try again!';
+  }
+}
+
 /**
  * Super-engaging Talking-Tom-style Magic Microphone:
  * - Kids pick Squeaky Chipmunk, Giant Bear, or Magic Echo voice!
@@ -46,10 +65,26 @@ export const MagicMicButton: React.FC<MagicMicButtonProps> = ({
   onVolumeChange,
 }) => {
   const [status, setStatus] = useState<'idle' | 'listening' | 'echoing' | 'mic_blocked'>('idle');
+  const [errorCode, setErrorCode] = useState<VoiceCaptureError | null>(null);
+  const [tryLouderHint, setTryLouderHint] = useState(false);
   const [volume, setVolume] = useState(0);
   const [power, setPower] = useState(0);
   const [voiceMode, setVoiceMode] = useState<VoiceEffectMode>('chipmunk');
+
   const handleRef = useRef<ActiveCaptureHandle | null>(null);
+  const mountedRef = useRef(true);
+
+  // Stop active mic stream cleanly on unmount so iOS red mic dot never leaks
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      if (handleRef.current) {
+        handleRef.current.stop();
+        handleRef.current = null;
+      }
+    };
+  }, []);
 
   const handleToggle = async () => {
     if (status === 'listening') {
@@ -58,28 +93,39 @@ export const MagicMicButton: React.FC<MagicMicButtonProps> = ({
     }
     if (status === 'echoing') return;
 
-    audioEngine.stop();
-    audioEngine.playSfx('boing');
+    setErrorCode(null);
+    setTryLouderHint(false);
+
+    if (!isSecureMicContext()) {
+      setErrorCode('insecure_context');
+      setStatus('mic_blocked');
+      return;
+    }
 
     if (!isMicSupported()) {
+      setErrorCode('unsupported');
       setStatus('mic_blocked');
       return;
     }
 
     setStatus('listening');
-    setPower(12);
+    setPower(14);
     onListeningChange?.(true);
 
+    // Note: Do NOT play 'boing' SFX before startVoiceCapture — on iOS/speakers it can
+    // fight the audio route or trigger VAD before the child even speaks!
     const handle = startVoiceCapture({
-      maxDurationMs: 4200,
-      silenceStopMs: 950,
+      maxDurationMs: 4500,
+      silenceStopMs: 1050,
+      warmupMs: 180,
       enableKeywordAsr,
       expectedKeywords,
       onVolume: (lvl) => {
+        if (!mountedRef.current) return;
         setVolume(lvl);
         onVolumeChange?.(lvl);
-        if (lvl > 0.1) {
-          setPower((p) => Math.min(100, p + lvl * 18));
+        if (lvl > 0.05) {
+          setPower((p) => Math.min(100, p + lvl * 22));
         }
       },
     });
@@ -87,36 +133,48 @@ export const MagicMicButton: React.FC<MagicMicButtonProps> = ({
 
     const result = await handle.promise;
     handleRef.current = null;
+
+    if (!mountedRef.current) return;
+
     onListeningChange?.(false);
     onVolumeChange?.(0);
     setVolume(0);
 
-    if (result.error === 'permission_denied' || result.error === 'unsupported') {
+    if (result.error) {
+      setErrorCode(result.error);
       setStatus('mic_blocked');
       setPower(0);
       return;
     }
 
+    // If completely silent (no sound detected at all), kindly prompt child to shout louder
+    if (!result.spokeDetected && !result.transcript && result.peakVolume < 0.03) {
+      audioEngine.playSfx('gentle');
+      setPower(0);
+      setStatus('idle');
+      setTryLouderHint(true);
+      return;
+    }
+
     // Confetti burst when child speaks!
-    if (result.spokeDetected || result.peakVolume > 0.08) {
-      audioEngine.playSfx('balloon_pop');
-      try {
-        confetti({
-          particleCount: compact ? 28 : 48,
-          spread: 65,
-          origin: { y: 0.68 },
-          colors: ['#FF6B6B', '#FFD93D', '#6BCB77', '#4D96FF', '#A66CFF'],
-        });
-      } catch {
-        // ignore in headless
-      }
+    audioEngine.playSfx('balloon_pop');
+    try {
+      confetti({
+        particleCount: compact ? 28 : 48,
+        spread: 65,
+        origin: { y: 0.68 },
+        colors: ['#FF6B6B', '#FFD93D', '#6BCB77', '#4D96FF', '#A66CFF'],
+      });
+    } catch {
+      // ignore in headless
     }
 
     // Play back the child's own voice with Talking-Buddy cartoon pitch filter!
-    if (enableVoiceEcho && result.blob && (result.spokeDetected || result.peakVolume > 0.06)) {
+    if (enableVoiceEcho && result.blob) {
       setStatus('echoing');
       onEchoingChange?.(true);
       await audioEngine.playBlobWithEffect(result.blob, voiceMode);
+      if (!mountedRef.current) return;
       onEchoingChange?.(false);
     }
 
@@ -155,7 +213,7 @@ export const MagicMicButton: React.FC<MagicMicButtonProps> = ({
 
       {/* Live Voice-Power Balloon indicator while listening */}
       {status === 'listening' && (
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2" data-testid="mic-listening-meter">
           <motion.span
             animate={{ scale: 0.9 + (power / 100) * 0.75 }}
             className="text-3xl sm:text-4xl inline-block"
@@ -174,10 +232,11 @@ export const MagicMicButton: React.FC<MagicMicButtonProps> = ({
       {/* Main Giant Tactile Mic Button */}
       <motion.button
         type="button"
+        data-testid="magic-mic-btn"
         whileTap={{ scale: 0.91 }}
         animate={status === 'idle' ? { scale: [1, 1.04, 1] } : undefined}
         transition={status === 'idle' ? { duration: 1.8, repeat: Infinity } : undefined}
-        onClick={handleToggle}
+        onClick={() => void handleToggle()}
         className={`relative flex items-center justify-center gap-2.5 rounded-full font-black text-white shadow-xl border-4 border-white transition-colors ${
           compact ? 'px-5 py-3 text-base sm:text-lg' : 'px-8 py-4 text-xl sm:text-2xl'
         } ${
@@ -217,9 +276,22 @@ export const MagicMicButton: React.FC<MagicMicButtonProps> = ({
         )}
       </motion.button>
 
-      {status === 'mic_blocked' && (
-        <div className="text-xs text-amber-800 bg-amber-100 px-3 py-1.5 rounded-full font-bold text-center max-w-xs">
-          Mic needs HTTPS &amp; permission — tap the picture to shout along!
+      {status === 'mic_blocked' && errorCode && (
+        <div
+          role="alert"
+          data-testid="mic-error-banner"
+          className="text-xs text-amber-900 bg-amber-100 border border-amber-300 px-3.5 py-1.5 rounded-full font-bold text-center max-w-xs"
+        >
+          {getErrorHint(errorCode)}
+        </div>
+      )}
+
+      {tryLouderHint && status === 'idle' && (
+        <div
+          data-testid="mic-try-louder"
+          className="text-xs text-sky-800 bg-sky-100 border border-sky-300 px-3.5 py-1.5 rounded-full font-extrabold text-center max-w-xs"
+        >
+          🎤 Louder! Tap and shout it out!
         </div>
       )}
     </div>

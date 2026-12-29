@@ -9,6 +9,7 @@ interface VocabArtProps {
 }
 
 const CARD_IMAGE_MAP: Partial<Record<ArtId, string>> = {
+  // Week 5 animated WebP cards
   kick: './art/card_kick.webp',
   play: './art/card_play.webp',
   carry: './art/card_carry.webp',
@@ -22,13 +23,20 @@ const CARD_IMAGE_MAP: Partial<Record<ArtId, string>> = {
   stop: './art/card_stop.webp',
   tiger: './art/card_tiger.webp',
   tomato: './art/card_tomato.webp',
+  // Week 6 animated WebP cards
+  dog: './art/card_dog.webp',
+  cat: './art/card_cat.webp',
+  penguin: './art/card_penguin.webp',
+  horse: './art/card_horse.webp',
+  bull: './art/card_bull.webp',
+  climb: './art/card_climb.webp',
+  sleep: './art/card_sleep.webp',
 };
 
 /**
  * Animated 3D Pixar-style illustrated storybook cards!
  * The outer rounded card frame stays rock-steady while the characters INSIDE the picture
- * play true 4-frame looping Animated WebP cartoons (kicking, playing ball, flying, zooming cruiser,
- * walking while carrying box, jumping, crawling snail, swaying apple tree!).
+ * play true 4-frame looping Animated WebP cartoons!
  */
 export const VocabArt: React.FC<VocabArtProps> = ({ artId, className = 'w-28 h-28', animate = true }) => {
   const imgSrc = CARD_IMAGE_MAP[artId];
@@ -51,9 +59,13 @@ export const VocabArt: React.FC<VocabArtProps> = ({ artId, className = 'w-28 h-2
   }
 
   const FALLBACK_BADGES: Record<string, { emoji: string; bg: string; border: string }> = {
-    cat: { emoji: '🐱', bg: 'from-amber-100 via-orange-50 to-white', border: 'border-amber-300' },
     rabbit: { emoji: '🐰', bg: 'from-pink-100 via-rose-50 to-white', border: 'border-pink-300' },
     tall: { emoji: '🦒', bg: 'from-yellow-100 via-lime-50 to-white', border: 'border-yellow-300' },
+    pig: { emoji: '🐷', bg: 'from-pink-100 via-rose-50 to-white', border: 'border-pink-300' },
+    panda: { emoji: '🐼', bg: 'from-emerald-100 via-teal-50 to-white', border: 'border-emerald-300' },
+    car: { emoji: '🚗', bg: 'from-red-100 via-amber-50 to-white', border: 'border-red-300' },
+    cup: { emoji: '☕', bg: 'from-sky-100 via-cyan-50 to-white', border: 'border-sky-300' },
+    sun: { emoji: '☀️', bg: 'from-amber-100 via-yellow-50 to-white', border: 'border-amber-300' },
   };
   const badge = FALLBACK_BADGES[artId];
   if (badge) {

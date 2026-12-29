@@ -21,7 +21,19 @@ export type ArtId =
   | 'sit'
   | 'the'
   | 'they'
-  | 'this';
+  | 'this'
+  // Week 6: Animals Far Away + C/c & P/p phonics
+  | 'dog'
+  | 'penguin'
+  | 'horse'
+  | 'bull'
+  | 'climb'
+  | 'sleep'
+  | 'pig'
+  | 'panda'
+  | 'car'
+  | 'cup'
+  | 'sun';
 
 export interface VocabItem {
   id: string;
@@ -116,6 +128,8 @@ export interface WeekUnit {
   vocab: VocabItem[];
   sentences: SentenceItem[];
   phonics: PhonicsLesson;
+  /** Optional additional letters taught in the same week (e.g. Week 6 teaches both C/c and P/p) */
+  extraPhonics?: PhonicsLesson[];
   rhythmPairs: RhythmPair[];
   stickers: StickerDef[];
 }

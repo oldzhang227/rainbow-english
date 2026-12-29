@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import confetti from 'canvas-confetti';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowRight, Cloud, Sparkles, Volume2 } from 'lucide-react';
@@ -8,11 +8,11 @@ import { VocabArt } from '../components/illustrations/VocabArt';
 import { MagicMicButton } from '../components/MagicMicButton';
 import { GameHeader } from '../components/GameHeader';
 import { RoundCompleteModal } from '../components/RoundCompleteModal';
-
 import type { BuddyMood } from '../components/illustrations/RainbowBuddy';
 
 interface PhonicsHuntGameProps {
   phonics: PhonicsLesson;
+  extraPhonics?: PhonicsLesson[];
   settings: ParentSettings;
   onCelebrate?: (headline: string, subline?: string, mood?: BuddyMood, emoji?: string) => void;
   onRecordResult: (itemId: string, wasCorrect: boolean) => void;
@@ -25,6 +25,7 @@ interface BubbleSpec {
   char: string;
   isTarget: boolean;
   color: string;
+  floatDuration: number;
 }
 
 const BUBBLE_COLORS = [
@@ -46,18 +47,23 @@ function shuffle<T>(arr: T[]): T[] {
 
 /**
  * Game 4: Letter & Sound Treasure Hunt (Mingze's #1 Week 5 Focus: T/t & /t/!)
- * - Stage 1: Pop colorful Big T / Small t bubbles with bouncy sparks & rhythmic phonics chant!
- * - Stage 2: Sound Detective with gold-coin Treasure Chest burst, playful Whoosh cloud,
- *   and an optional "Say Tuh! [word]" bonus echo mic!
  */
 export const PhonicsHuntGame: React.FC<PhonicsHuntGameProps> = ({
-  phonics,
+  phonics: initialPhonics,
+  extraPhonics,
   settings,
   onCelebrate,
   onRecordResult,
   onCompleteRound,
   onBack,
 }) => {
+  const allLessons = useMemo(
+    () => [initialPhonics, ...(extraPhonics ?? [])],
+    [initialPhonics, extraPhonics],
+  );
+  const [lessonIdx, setLessonIdx] = useState(0);
+  const phonics = allLessons[lessonIdx] ?? initialPhonics;
+
   const [stage, setStage] = useState<'bubbles' | 'detective'>('bubbles');
   const [bubbleRound, setBubbleRound] = useState(0);
   const [detectiveIdx, setDetectiveIdx] = useState(0);
@@ -68,6 +74,35 @@ export const PhonicsHuntGame: React.FC<PhonicsHuntGameProps> = ({
   const [locked, setLocked] = useState(false);
   const [finished, setFinished] = useState(false);
   const [unlockedSticker, setUnlockedSticker] = useState<StickerDef | null>(null);
+
+  const mountedRef = useRef(true);
+  const actionTokenRef = useRef(0);
+  const advancingRef = useRef(false);
+  const timersRef = useRef<Set<ReturnType<typeof setTimeout>>>(new Set());
+
+  const clearTimers = useCallback(() => {
+    timersRef.current.forEach((t) => clearTimeout(t));
+    timersRef.current.clear();
+  }, []);
+
+  const scheduleTimer = useCallback((fn: () => void, ms: number) => {
+    const t = setTimeout(() => {
+      timersRef.current.delete(t);
+      if (mountedRef.current) fn();
+    }, ms);
+    timersRef.current.add(t);
+    return t;
+  }, []);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      actionTokenRef.current++;
+      clearTimers();
+      audioEngine.stop();
+    };
+  }, [clearTimers]);
 
   const TOTAL_BUBBLE_ROUNDS = 4;
   const detectiveWords = useMemo(() => {
@@ -87,13 +122,14 @@ export const PhonicsHuntGame: React.FC<PhonicsHuntGameProps> = ({
     ]).slice(0, 4);
 
     const raw: BubbleSpec[] = [
-      { id: `t1-${bubbleRound}`, char: targetChar, isTarget: true, color: BUBBLE_COLORS[0] },
-      { id: `t2-${bubbleRound}`, char: targetChar, isTarget: true, color: BUBBLE_COLORS[3] },
+      { id: `t1-${bubbleRound}`, char: targetChar, isTarget: true, color: BUBBLE_COLORS[0], floatDuration: 2.1 },
+      { id: `t2-${bubbleRound}`, char: targetChar, isTarget: true, color: BUBBLE_COLORS[3], floatDuration: 2.5 },
       ...distractors.map((ch, idx) => ({
         id: `d-${idx}-${bubbleRound}`,
         char: ch,
         isTarget: false,
         color: BUBBLE_COLORS[(idx + 1) % BUBBLE_COLORS.length],
+        floatDuration: 2.0 + ((idx + 1) % 3) * 0.35,
       })),
     ];
     return shuffle(raw);
@@ -103,22 +139,63 @@ export const PhonicsHuntGame: React.FC<PhonicsHuntGameProps> = ({
 
   useEffect(() => {
     if (finished) return;
+    advancingRef.current = false;
     if (stage === 'bubbles') {
-      const t = setTimeout(() => {
+      const t = scheduleTimer(() => {
         void audioEngine.play(targetCase === 'upper' ? phonics.findBigKey : phonics.findSmallKey);
       }, 250);
-      return () => clearTimeout(t);
+      return () => {
+        clearTimeout(t);
+        timersRef.current.delete(t);
+      };
     } else if (currentExample) {
       setDetectiveResult('none');
       setLocked(false);
-      const t = setTimeout(() => {
+      const t = scheduleTimer(() => {
         void audioEngine.playSequence([currentExample.audioKey, phonics.askAudioKey], 240);
       }, 250);
-      return () => clearTimeout(t);
+      return () => {
+        clearTimeout(t);
+        timersRef.current.delete(t);
+      };
     }
-  }, [stage, bubbleRound, detectiveIdx, finished, targetCase, phonics, currentExample]);
+  }, [stage, bubbleRound, detectiveIdx, finished, targetCase, phonics, currentExample, scheduleTimer]);
 
-  const advanceDetective = () => {
+  const switchLesson = (nextIdx: number) => {
+    actionTokenRef.current++;
+    clearTimers();
+    audioEngine.stop();
+    advancingRef.current = false;
+    setLessonIdx(nextIdx);
+    setStage('bubbles');
+    setBubbleRound(0);
+    setDetectiveIdx(0);
+    setPoppedIds([]);
+    setWobbleId(null);
+    setTreasureWords([]);
+    setDetectiveResult('none');
+    setLocked(false);
+  };
+
+  const switchStage = (next: 'bubbles' | 'detective') => {
+    actionTokenRef.current++;
+    clearTimers();
+    audioEngine.stop();
+    advancingRef.current = false;
+    setLocked(false);
+    setPoppedIds([]);
+    setWobbleId(null);
+    setDetectiveResult('none');
+    setStage(next);
+  };
+
+  const advanceDetective = useCallback(() => {
+    if (advancingRef.current) return;
+    advancingRef.current = true;
+    actionTokenRef.current++;
+    clearTimers();
+    audioEngine.stop();
+
     setDetectiveResult('none');
     setLocked(false);
     if (detectiveIdx + 1 >= detectiveWords.length) {
@@ -128,10 +205,11 @@ export const PhonicsHuntGame: React.FC<PhonicsHuntGameProps> = ({
     } else {
       setDetectiveIdx((i) => i + 1);
     }
-  };
+  }, [clearTimers, detectiveIdx, detectiveWords.length, onCompleteRound]);
 
   const handleBubbleTap = async (b: BubbleSpec) => {
     if (locked || poppedIds.includes(b.id)) return;
+    const myToken = actionTokenRef.current;
 
     if (b.isTarget) {
       audioEngine.playSfx('balloon_pop');
@@ -162,7 +240,9 @@ export const PhonicsHuntGame: React.FC<PhonicsHuntGameProps> = ({
           [targetCase === 'upper' ? phonics.bigAudioKey : phonics.smallAudioKey, phonics.phonemeAudioKey],
           160,
         );
-        setTimeout(() => {
+        if (!mountedRef.current || myToken !== actionTokenRef.current) return;
+        scheduleTimer(() => {
+          if (myToken !== actionTokenRef.current) return;
           setPoppedIds([]);
           setLocked(false);
           if (bubbleRound + 1 >= TOTAL_BUBBLE_ROUNDS) {
@@ -177,13 +257,14 @@ export const PhonicsHuntGame: React.FC<PhonicsHuntGameProps> = ({
     } else {
       setWobbleId(b.id);
       audioEngine.playSfx('gentle');
-      setTimeout(() => setWobbleId(null), 450);
+      scheduleTimer(() => setWobbleId(null), 450);
       void audioEngine.play(targetCase === 'upper' ? phonics.findBigKey : phonics.findSmallKey);
     }
   };
 
   const handleDetectiveAnswer = async (userSaysMatches: boolean) => {
     if (locked || !currentExample) return;
+    const myToken = actionTokenRef.current;
 
     if (userSaysMatches === currentExample.matchesSound) {
       setLocked(true);
@@ -209,7 +290,10 @@ export const PhonicsHuntGame: React.FC<PhonicsHuntGameProps> = ({
         setDetectiveResult('cloud');
         audioEngine.playSfx('whoosh');
         await audioEngine.play(phonics.noAudioKey);
-        setTimeout(advanceDetective, 550);
+        if (!mountedRef.current || myToken !== actionTokenRef.current) return;
+        scheduleTimer(() => {
+          if (myToken === actionTokenRef.current) advanceDetective();
+        }, 550);
       }
     } else {
       audioEngine.playSfx('gentle');
@@ -218,6 +302,10 @@ export const PhonicsHuntGame: React.FC<PhonicsHuntGameProps> = ({
   };
 
   const handlePlayAgain = () => {
+    actionTokenRef.current++;
+    clearTimers();
+    audioEngine.stop();
+    advancingRef.current = false;
     setFinished(false);
     setUnlockedSticker(null);
     setStage('bubbles');
@@ -226,6 +314,7 @@ export const PhonicsHuntGame: React.FC<PhonicsHuntGameProps> = ({
     setPoppedIds([]);
     setTreasureWords([]);
     setDetectiveResult('none');
+    setLocked(false);
   };
 
   const totalSteps = TOTAL_BUBBLE_ROUNDS + detectiveWords.length;
@@ -239,6 +328,8 @@ export const PhonicsHuntGame: React.FC<PhonicsHuntGameProps> = ({
         current={Math.min(totalSteps, currentStep)}
         total={totalSteps}
         onBack={() => {
+          actionTokenRef.current++;
+          clearTimers();
           audioEngine.stop();
           onBack();
         }}
@@ -251,14 +342,31 @@ export const PhonicsHuntGame: React.FC<PhonicsHuntGameProps> = ({
         }}
       />
 
+      {/* Optional Multi-Letter Switcher (e.g. Week 6 teaches both C/c and P/p!) */}
+      {allLessons.length > 1 && (
+        <div className="flex justify-center gap-2 px-4 mb-2">
+          {allLessons.map((lesson, idx) => (
+            <button
+              key={lesson.id}
+              type="button"
+              onClick={() => switchLesson(idx)}
+              className={`px-4 py-1.5 rounded-full font-black text-sm transition border-2 ${
+                lessonIdx === idx
+                  ? 'bg-blue-600 text-white border-amber-300 shadow'
+                  : 'bg-white/90 text-blue-700 border-blue-200'
+              }`}
+            >
+              🔤 Letter {lesson.upper}/{lesson.lower} ({lesson.ipa})
+            </button>
+          ))}
+        </div>
+      )}
+
       {/* Stage switcher pills */}
       <div className="flex justify-center gap-2 px-4 mb-3">
         <button
           type="button"
-          onClick={() => {
-            setStage('bubbles');
-            setPoppedIds([]);
-          }}
+          onClick={() => switchStage('bubbles')}
           className={`px-4 py-2 rounded-full font-extrabold text-sm transition ${
             stage === 'bubbles'
               ? 'bg-orange-500 text-white shadow'
@@ -269,7 +377,7 @@ export const PhonicsHuntGame: React.FC<PhonicsHuntGameProps> = ({
         </button>
         <button
           type="button"
-          onClick={() => setStage('detective')}
+          onClick={() => switchStage('detective')}
           className={`px-4 py-2 rounded-full font-extrabold text-sm transition ${
             stage === 'detective'
               ? 'bg-amber-500 text-white shadow'
@@ -334,7 +442,7 @@ export const PhonicsHuntGame: React.FC<PhonicsHuntGameProps> = ({
                         transition={
                           wobbling
                             ? { duration: 0.4 }
-                            : { duration: 2.0 + Math.random(), repeat: Infinity, ease: 'easeInOut' }
+                            : { duration: b.floatDuration, repeat: Infinity, ease: 'easeInOut' }
                         }
                         whileTap={{ scale: 0.85 }}
                         onClick={() => void handleBubbleTap(b)}
@@ -414,10 +522,13 @@ export const PhonicsHuntGame: React.FC<PhonicsHuntGameProps> = ({
                       enableVoiceEcho={settings.enableVoiceEcho}
                       enableKeywordAsr={settings.enableKeywordAsr}
                       onSuccess={() => {
+                        const myToken = actionTokenRef.current;
                         audioEngine.playSfx('fanfare');
                         onRecordResult(phonics.id, true);
                         onCelebrate?.('SUPER SPEAKER!!', `"Tuh, ${currentExample.word}!" +⭐`, 'happy', '🎤');
-                        setTimeout(advanceDetective, 400);
+                        scheduleTimer(() => {
+                          if (myToken === actionTokenRef.current) advanceDetective();
+                        }, 400);
                       }}
                     />
                     <motion.button

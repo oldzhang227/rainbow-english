@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Sparkles, Volume2 } from 'lucide-react';
 import type { ItemMastery, StickerDef, VocabItem, WeekUnit } from '../data/types';
@@ -7,7 +7,6 @@ import { audioEngine } from '../core/audioEngine';
 import { VocabArt } from '../components/illustrations/VocabArt';
 import { GameHeader } from '../components/GameHeader';
 import { RoundCompleteModal } from '../components/RoundCompleteModal';
-
 import type { BuddyMood } from '../components/illustrations/RainbowBuddy';
 
 interface MagicCurtainGameProps {
@@ -24,8 +23,8 @@ const TOTAL_ROUNDS = 4;
 
 /**
  * Game 2: Magic Curtain — Dual Mode!
- * - Mode A: Peek-a-boo "What's missing?" (3 cards -> cloud hides 1 -> pick the missing friend!)
- * - Mode B: Rhythm Guess ("Kick or play? Kick or play!") with high-win-rate magic protection per teacher's tip!
+ * - Mode A: Peek-a-boo "What's missing?"
+ * - Mode B: Rhythm Guess ("Kick or play? Kick or play!")
  */
 export const MagicCurtainGame: React.FC<MagicCurtainGameProps> = ({
   week,
@@ -45,6 +44,34 @@ export const MagicCurtainGame: React.FC<MagicCurtainGameProps> = ({
   const [finished, setFinished] = useState(false);
   const [unlockedSticker, setUnlockedSticker] = useState<StickerDef | null>(null);
 
+  const mountedRef = useRef(true);
+  const actionTokenRef = useRef(0);
+  const timersRef = useRef<Set<ReturnType<typeof setTimeout>>>(new Set());
+
+  const clearTimers = useCallback(() => {
+    timersRef.current.forEach((t) => clearTimeout(t));
+    timersRef.current.clear();
+  }, []);
+
+  const scheduleTimer = useCallback((fn: () => void, ms: number) => {
+    const t = setTimeout(() => {
+      timersRef.current.delete(t);
+      if (mountedRef.current) fn();
+    }, ms);
+    timersRef.current.add(t);
+    return t;
+  }, []);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      actionTokenRef.current++;
+      clearTimers();
+      audioEngine.stop();
+    };
+  }, [clearTimers]);
+
   // Mode A: 3 cards per round
   const missingTrio = useMemo(() => {
     return pickWeightedItems(week.vocab, mastery, 3);
@@ -60,30 +87,38 @@ export const MagicCurtainGame: React.FC<MagicCurtainGameProps> = ({
   const rightVocab = week.vocab.find((v) => v.id === rhythmPair.rightVocabId) ?? week.vocab[1];
 
   const startMissingRound = useCallback(() => {
+    const myToken = ++actionTokenRef.current;
+    clearTimers();
     setPhase('preview');
     setRevealedItem(null);
-    const t1 = setTimeout(() => {
+    scheduleTimer(() => {
+      if (myToken !== actionTokenRef.current) return;
       audioEngine.playSfx('magic');
       setPhase('curtain');
     }, 1800);
-    const t2 = setTimeout(() => {
+    scheduleTimer(() => {
+      if (myToken !== actionTokenRef.current) return;
       setPhase('guess');
       void audioEngine.play('whats_missing');
     }, 2800);
     return () => {
-      clearTimeout(t1);
-      clearTimeout(t2);
+      clearTimers();
     };
-  }, []);
+  }, [clearTimers, scheduleTimer]);
 
   const startRhythmRound = useCallback(() => {
+    const myToken = ++actionTokenRef.current;
+    clearTimers();
     setPhase('guess');
     setRevealedItem(null);
-    const t = setTimeout(() => {
+    scheduleTimer(() => {
+      if (myToken !== actionTokenRef.current) return;
       void audioEngine.play(rhythmPair.chantAudioKey);
     }, 250);
-    return () => clearTimeout(t);
-  }, [rhythmPair.chantAudioKey]);
+    return () => {
+      clearTimers();
+    };
+  }, [clearTimers, rhythmPair.chantAudioKey, scheduleTimer]);
 
   useEffect(() => {
     if (finished) return;
@@ -94,7 +129,9 @@ export const MagicCurtainGame: React.FC<MagicCurtainGameProps> = ({
     }
   }, [mode, roundIdx, roundSeed, finished, startMissingRound, startRhythmRound]);
 
-  const advanceRound = () => {
+  const advanceRound = useCallback(() => {
+    actionTokenRef.current++;
+    clearTimers();
     if (roundIdx + 1 >= TOTAL_ROUNDS) {
       const sticker = onCompleteRound(TOTAL_ROUNDS);
       setUnlockedSticker(sticker);
@@ -102,10 +139,12 @@ export const MagicCurtainGame: React.FC<MagicCurtainGameProps> = ({
     } else {
       setRoundIdx((i) => i + 1);
     }
-  };
+  }, [clearTimers, onCompleteRound, roundIdx]);
 
   const handleGuessMissing = async (picked: VocabItem) => {
     if (phase !== 'guess' || !missingTarget) return;
+    const myToken = actionTokenRef.current;
+
     if (picked.id === missingTarget.id) {
       setPhase('reveal');
       setRevealedItem(missingTarget);
@@ -113,18 +152,26 @@ export const MagicCurtainGame: React.FC<MagicCurtainGameProps> = ({
       onRecordResult(missingTarget.id, true);
       onCelebrate?.('MAGIC STAR!!', `${missingTarget.word.toUpperCase()}!`, 'jump', '✨');
       await audioEngine.play(missingTarget.yesConfirmKey);
-      setTimeout(advanceRound, 600);
+      if (!mountedRef.current || myToken !== actionTokenRef.current) return;
+      scheduleTimer(() => {
+        if (myToken === actionTokenRef.current) advanceRound();
+      }, 600);
     } else {
       audioEngine.playSfx('gentle');
-      await audioEngine.play(picked.audioKey);
-      setTimeout(() => void audioEngine.play('whats_missing'), 400);
+      const ok = await audioEngine.play(picked.audioKey);
+      if (!ok || !mountedRef.current || myToken !== actionTokenRef.current) return;
+      scheduleTimer(() => {
+        if (myToken === actionTokenRef.current) {
+          void audioEngine.play('whats_missing');
+        }
+      }, 400);
     }
   };
 
   const handleGuessRhythm = async (picked: VocabItem) => {
     if (phase !== 'guess') return;
+    const myToken = actionTokenRef.current;
     const other = picked.id === leftVocab.id ? rightVocab : leftVocab;
-    // Teacher's secret tip: let the child win ~80% of the time in Rhythm Guess!
     const win = highWinRateMode ? Math.random() < 0.82 : Math.random() < 0.55;
     const actual = win ? picked : other;
     setWonRhythm(win);
@@ -138,13 +185,31 @@ export const MagicCurtainGame: React.FC<MagicCurtainGameProps> = ({
       await audioEngine.play(actual.yesConfirmKey);
     } else {
       audioEngine.playSfx('magic');
-      await audioEngine.play(actual.audioKey);
-      await audioEngine.play('gentle_try');
+      const ok = await audioEngine.play(actual.audioKey);
+      if (ok && mountedRef.current && myToken === actionTokenRef.current) {
+        await audioEngine.play('gentle_try');
+      }
     }
-    setTimeout(advanceRound, 800);
+    if (!mountedRef.current || myToken !== actionTokenRef.current) return;
+    scheduleTimer(() => {
+      if (myToken === actionTokenRef.current) advanceRound();
+    }, 800);
+  };
+
+  const switchMode = (next: 'missing' | 'rhythm') => {
+    actionTokenRef.current++;
+    clearTimers();
+    audioEngine.stop();
+    setRevealedItem(null);
+    setRoundIdx(0);
+    setPhase(next === 'missing' ? 'preview' : 'guess');
+    setMode(next);
   };
 
   const handlePlayAgain = () => {
+    actionTokenRef.current++;
+    clearTimers();
+    audioEngine.stop();
     setFinished(false);
     setUnlockedSticker(null);
     setRoundIdx(0);
@@ -158,6 +223,8 @@ export const MagicCurtainGame: React.FC<MagicCurtainGameProps> = ({
         current={roundIdx + (finished ? 1 : 0)}
         total={TOTAL_ROUNDS}
         onBack={() => {
+          actionTokenRef.current++;
+          clearTimers();
           audioEngine.stop();
           onBack();
         }}
@@ -171,10 +238,7 @@ export const MagicCurtainGame: React.FC<MagicCurtainGameProps> = ({
       <div className="flex justify-center gap-2 px-4 mb-4">
         <button
           type="button"
-          onClick={() => {
-            setMode('missing');
-            setRoundIdx(0);
-          }}
+          onClick={() => switchMode('missing')}
           className={`px-5 py-2.5 rounded-full font-extrabold text-sm sm:text-base transition ${
             mode === 'missing'
               ? 'bg-violet-500 text-white shadow-md'
@@ -185,10 +249,7 @@ export const MagicCurtainGame: React.FC<MagicCurtainGameProps> = ({
         </button>
         <button
           type="button"
-          onClick={() => {
-            setMode('rhythm');
-            setRoundIdx(0);
-          }}
+          onClick={() => switchMode('rhythm')}
           className={`px-5 py-2.5 rounded-full font-extrabold text-sm sm:text-base transition ${
             mode === 'rhythm'
               ? 'bg-pink-500 text-white shadow-md'
@@ -204,7 +265,6 @@ export const MagicCurtainGame: React.FC<MagicCurtainGameProps> = ({
           <>
             {/* Stage with 3 slots + Real Sweeping Red Theater Curtains! */}
             <div className="relative w-full max-w-2xl rounded-[2.2rem] bg-white/60 p-3 sm:p-4 border-4 border-white shadow-lg overflow-hidden">
-              {/* Sweeping Red-Gold Theater Curtains during 'curtain' phase */}
               <motion.div
                 initial={false}
                 animate={{ x: phase === 'curtain' ? '0%' : '-105%' }}
@@ -223,56 +283,56 @@ export const MagicCurtainGame: React.FC<MagicCurtainGameProps> = ({
               </motion.div>
 
               <div className="w-full grid grid-cols-3 gap-3 sm:gap-5">
-              {missingTrio.map((item, idx) => {
-                const isHiddenSlot = idx === missingIndex && (phase === 'curtain' || phase === 'guess');
-                const isRevealedSlot = idx === missingIndex && phase === 'reveal';
-                return (
-                  <div
-                    key={item.id}
-                    className={`relative rounded-3xl p-3 sm:p-5 flex flex-col items-center justify-center min-h-[150px] sm:min-h-[190px] border-4 transition-all ${
-                      isRevealedSlot
-                        ? 'bg-emerald-50 border-emerald-400 shadow-lg'
-                        : isHiddenSlot
-                          ? 'bg-violet-100 border-dashed border-violet-400'
-                          : 'bg-white border-white shadow-md'
-                    }`}
-                  >
-                    <AnimatePresence mode="wait">
-                      {phase === 'curtain' ? (
-                        <motion.div
-                          key="cloud"
-                          initial={{ scale: 0.4, opacity: 0 }}
-                          animate={{ scale: 1.1, opacity: 1 }}
-                          exit={{ scale: 0.5, opacity: 0 }}
-                          className="text-5xl sm:text-6xl"
-                        >
-                          ☁️✨
-                        </motion.div>
-                      ) : isHiddenSlot ? (
-                        <motion.div
-                          key="qmark"
-                          initial={{ scale: 0.6 }}
-                          animate={{ scale: [1, 1.12, 1] }}
-                          transition={{ duration: 1.2, repeat: Infinity }}
-                          className="text-6xl font-black text-violet-500"
-                        >
-                          ?
-                        </motion.div>
-                      ) : (
-                        <motion.div
-                          key="card"
-                          initial={{ scale: 0.8, opacity: 0 }}
-                          animate={{ scale: 1, opacity: 1 }}
-                          className="flex flex-col items-center gap-1"
-                        >
-                          <VocabArt artId={item.artId} className="w-22 h-22 sm:w-28 sm:h-28" />
-                          <span className="text-lg sm:text-xl font-black text-slate-700">{item.word}</span>
-                        </motion.div>
-                      )}
-                    </AnimatePresence>
-                  </div>
-                );
-              })}
+                {missingTrio.map((item, idx) => {
+                  const isHiddenSlot = idx === missingIndex && (phase === 'curtain' || phase === 'guess');
+                  const isRevealedSlot = idx === missingIndex && phase === 'reveal';
+                  return (
+                    <div
+                      key={item.id}
+                      className={`relative rounded-3xl p-3 sm:p-5 flex flex-col items-center justify-center min-h-[150px] sm:min-h-[190px] border-4 transition-all ${
+                        isRevealedSlot
+                          ? 'bg-emerald-50 border-emerald-400 shadow-lg'
+                          : isHiddenSlot
+                            ? 'bg-violet-100 border-dashed border-violet-400'
+                            : 'bg-white border-white shadow-md'
+                      }`}
+                    >
+                      <AnimatePresence mode="wait">
+                        {phase === 'curtain' ? (
+                          <motion.div
+                            key="cloud"
+                            initial={{ scale: 0.4, opacity: 0 }}
+                            animate={{ scale: 1.1, opacity: 1 }}
+                            exit={{ scale: 0.5, opacity: 0 }}
+                            className="text-5xl sm:text-6xl"
+                          >
+                            ☁️✨
+                          </motion.div>
+                        ) : isHiddenSlot ? (
+                          <motion.div
+                            key="qmark"
+                            initial={{ scale: 0.6 }}
+                            animate={{ scale: [1, 1.12, 1] }}
+                            transition={{ duration: 1.2, repeat: Infinity }}
+                            className="text-6xl font-black text-violet-500"
+                          >
+                            ?
+                          </motion.div>
+                        ) : (
+                          <motion.div
+                            key="card"
+                            initial={{ scale: 0.8, opacity: 0 }}
+                            animate={{ scale: 1, opacity: 1 }}
+                            className="flex flex-col items-center gap-1"
+                          >
+                            <VocabArt artId={item.artId} className="w-22 h-22 sm:w-28 sm:h-28" />
+                            <span className="text-lg sm:text-xl font-black text-slate-700">{item.word}</span>
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
+                    </div>
+                  );
+                })}
               </div>
             </div>
 
@@ -320,7 +380,6 @@ export const MagicCurtainGame: React.FC<MagicCurtainGameProps> = ({
             >
               🎶
             </motion.div>
-            {/* Magic mystery gift box bouncing to the beat */}
             <motion.div
               animate={
                 phase === 'guess'
@@ -355,7 +414,6 @@ export const MagicCurtainGame: React.FC<MagicCurtainGameProps> = ({
               </div>
             </motion.div>
 
-            {/* Two big rhythm tap cards */}
             <div className="grid grid-cols-2 gap-4 w-full">
               {[leftVocab, rightVocab].map((item) => (
                 <motion.button

@@ -54,7 +54,7 @@ export const AUDIO_MANIFEST: Record<string, AudioClipMeta> = {
     "url": "./audio/en/word_stop.mp3"
   },
   "word_tiger": {
-    "text": "Roar! Oh, look! A tiger! T, t, tiger!",
+    "text": "Roar! Oh, look! A tiger! Tiger!",
     "url": "./audio/en/word_tiger.mp3"
   },
   "word_tomato": {
@@ -66,7 +66,7 @@ export const AUDIO_MANIFEST: Record<string, AudioClipMeta> = {
     "url": "./audio/en/word_tall.mp3"
   },
   "word_cat": {
-    "text": "Meow! Oh, a cute cat! Cat!",
+    "text": "Meow! Oh, look! A cute cat! Cat!",
     "url": "./audio/en/word_cat.mp3"
   },
   "word_rabbit": {
@@ -332,6 +332,254 @@ export const AUDIO_MANIFEST: Record<string, AudioClipMeta> = {
   "s_its_a_tree": {
     "text": "Look! It's a tree! What a lovely big tree!",
     "url": "./audio/en/s_its_a_tree.mp3"
+  },
+  "word_dog": {
+    "text": "Woof, woof! Oh, look! A happy dog! Can you say... dog?",
+    "url": "./audio/en/word_dog.mp3"
+  },
+  "word_penguin": {
+    "text": "Waddle, waddle! Look over there! A penguin! Can you say... penguin?",
+    "url": "./audio/en/word_penguin.mp3"
+  },
+  "word_penguin_slow": {
+    "text": "Listen closely! Pen... guin! Pen... guin! Penguin! Now you try!",
+    "url": "./audio/en/word_penguin_slow.mp3"
+  },
+  "word_horse": {
+    "text": "Neigh! Clip-clop, clip-clop! A big horse! Can you say... horse?",
+    "url": "./audio/en/word_horse.mp3"
+  },
+  "word_bull": {
+    "text": "Mooo! Whoa, look at those horns! A strong bull! Can you say... bull?",
+    "url": "./audio/en/word_bull.mp3"
+  },
+  "word_climb": {
+    "text": "Up, up, up the tree! Climb! Can you say... climb?",
+    "url": "./audio/en/word_climb.mp3"
+  },
+  "word_sleep": {
+    "text": "Shhh! Quiet now... sleep! Nice and cozy... sleep!",
+    "url": "./audio/en/word_sleep.mp3"
+  },
+  "word_pig": {
+    "text": "Oink, oink! A pink pig! Pig!",
+    "url": "./audio/en/word_pig.mp3"
+  },
+  "word_panda": {
+    "text": "Ooh, look! A fluffy panda! Panda!",
+    "url": "./audio/en/word_panda.mp3"
+  },
+  "word_car": {
+    "text": "Vroom, vroom! A shiny car! Car!",
+    "url": "./audio/en/word_car.mp3"
+  },
+  "word_cup": {
+    "text": "Sip, sip! A little cup! Cup!",
+    "url": "./audio/en/word_cup.mp3"
+  },
+  "word_sun": {
+    "text": "Ooh, so bright! The yellow sun! Sun!",
+    "url": "./audio/en/word_sun.mp3"
+  },
+  "show_dog": {
+    "text": "Woof, woof! Where is the dog? Can you tap the dog?",
+    "url": "./audio/en/show_dog.mp3"
+  },
+  "yes_dog": {
+    "text": "Brilliant! Woof, woof! That is a dog! Come on, say: Dog!",
+    "url": "./audio/en/yes_dog.mp3"
+  },
+  "show_cat": {
+    "text": "Meow, meow! Where is the cat? Can you find the cat?",
+    "url": "./audio/en/show_cat.mp3"
+  },
+  "yes_cat": {
+    "text": "Lovely! Meow! That is a cat! Say it with me: Cat!",
+    "url": "./audio/en/yes_cat.mp3"
+  },
+  "show_penguin": {
+    "text": "Waddle, waddle! Where is the penguin? Tap the penguin!",
+    "url": "./audio/en/show_penguin.mp3"
+  },
+  "yes_penguin": {
+    "text": "Woohoo! Brilliant! That is a penguin! Say: Penguin!",
+    "url": "./audio/en/yes_penguin.mp3"
+  },
+  "show_horse": {
+    "text": "Neigh! Where is the horse? Show me the horse!",
+    "url": "./audio/en/show_horse.mp3"
+  },
+  "yes_horse": {
+    "text": "Clip-clop! Fantastic! That is a horse! Say: Horse!",
+    "url": "./audio/en/yes_horse.mp3"
+  },
+  "show_bull": {
+    "text": "Mooo! Where is the bull? Can you tap the bull?",
+    "url": "./audio/en/show_bull.mp3"
+  },
+  "yes_bull": {
+    "text": "Whoa! Strong bull! That is a bull! Come on, say: Bull!",
+    "url": "./audio/en/yes_bull.mp3"
+  },
+  "show_climb": {
+    "text": "Up, up, up! Who can climb the tree? Tap climb!",
+    "url": "./audio/en/show_climb.mp3"
+  },
+  "yes_climb": {
+    "text": "Amazing! Climb! Look at that monkey climb! Say: Climb!",
+    "url": "./audio/en/yes_climb.mp3"
+  },
+  "show_sleep": {
+    "text": "Shhh! Who is going to sleep? Tap sleep!",
+    "url": "./audio/en/show_sleep.mp3"
+  },
+  "yes_sleep": {
+    "text": "Aww, shhh! Well done! Sleep! Say softly: Sleep!",
+    "url": "./audio/en/yes_sleep.mp3"
+  },
+  "show_tiger": {
+    "text": "Roar! Where is the tiger? Tap the tiger!",
+    "url": "./audio/en/show_tiger.mp3"
+  },
+  "yes_tiger": {
+    "text": "Roar! Brilliant! That is a tiger! Say: Tiger!",
+    "url": "./audio/en/yes_tiger.mp3"
+  },
+  "show_rabbit": {
+    "text": "Hop, hop! Where is the fluffy rabbit? Show me rabbit!",
+    "url": "./audio/en/show_rabbit.mp3"
+  },
+  "yes_rabbit": {
+    "text": "Boing! Well done! That is a rabbit! Say: Rabbit!",
+    "url": "./audio/en/yes_rabbit.mp3"
+  },
+  "rhythm_dog_cat": {
+    "text": "Ooh! Dog, or cat? Dog, or cat? Ready? Tap the magic box!",
+    "url": "./audio/en/rhythm_dog_cat.mp3"
+  },
+  "rhythm_penguin_horse": {
+    "text": "Hmm! Penguin, or horse? Penguin, or horse? Have a guess!",
+    "url": "./audio/en/rhythm_penguin_horse.mp3"
+  },
+  "rhythm_bull_climb": {
+    "text": "Ooh! Bull, or climb? Bull, or climb? One, two, three, tap!",
+    "url": "./audio/en/rhythm_bull_climb.mp3"
+  },
+  "rhythm_sleep_dog": {
+    "text": "Shhh! Sleep, or dog? Sleep, or dog? Tap to see!",
+    "url": "./audio/en/rhythm_sleep_dog.mp3"
+  },
+  "rhythm_cat_penguin": {
+    "text": "Cat, or penguin? Cat, or penguin? Come on, guess!",
+    "url": "./audio/en/rhythm_cat_penguin.mp3"
+  },
+  "q_whats_that": {
+    "text": "Whoa! Look far away! Put on your telescope! What's that?",
+    "url": "./audio/en/q_whats_that.mp3"
+  },
+  "telescope_intro": {
+    "text": "Ooh! Look far away over the hills! Tap the glowing spot to zoom in! What's that?",
+    "url": "./audio/en/telescope_intro.mp3"
+  },
+  "s_that_is_a_dog": {
+    "text": "Woof, woof! Aha! That is a dog! Come on, shout: That is a dog!",
+    "url": "./audio/en/s_that_is_a_dog.mp3"
+  },
+  "s_that_is_a_cat": {
+    "text": "Meow! Look over there! That is a cat! Say it with me: That is a cat!",
+    "url": "./audio/en/s_that_is_a_cat.mp3"
+  },
+  "s_that_is_a_penguin": {
+    "text": "Waddle, waddle! Whoa! That is a penguin! Say loud: That is a penguin!",
+    "url": "./audio/en/s_that_is_a_penguin.mp3"
+  },
+  "s_that_is_a_horse": {
+    "text": "Neigh! Clip-clop! That is a horse! Come on, shout: That is a horse!",
+    "url": "./audio/en/s_that_is_a_horse.mp3"
+  },
+  "s_that_is_a_bull": {
+    "text": "Mooo! Look! That is a bull! Now your turn: That is a bull!",
+    "url": "./audio/en/s_that_is_a_bull.mp3"
+  },
+  "s_i_can_climb": {
+    "text": "Up, up, up! I can climb! Come on, shout: I can climb!",
+    "url": "./audio/en/s_i_can_climb.mp3"
+  },
+  "s_time_to_sleep": {
+    "text": "Shhh! Goodnight! Time to sleep! Say softly: Time to sleep!",
+    "url": "./audio/en/s_time_to_sleep.mp3"
+  },
+  "letter_big_c": {
+    "text": "Brilliant! Big C!",
+    "url": "./audio/en/letter_big_c.mp3"
+  },
+  "letter_small_c": {
+    "text": "Pop! Small c!",
+    "url": "./audio/en/letter_small_c.mp3"
+  },
+  "find_big_c": {
+    "text": "Ooh, look at those bubbles! Pop all the Big C bubbles! Big C!",
+    "url": "./audio/en/find_big_c.mp3"
+  },
+  "find_small_c": {
+    "text": "Now let's find Small c! Pop all the Small c bubbles!",
+    "url": "./audio/en/find_small_c.mp3"
+  },
+  "phoneme_c": {
+    "text": "Listen! C says kuh! Kuh, kuh, cat! Kuh, kuh, car! Come on, say: Kuh, kuh, kuh!",
+    "url": "./audio/en/phoneme_c.mp3"
+  },
+  "phoneme_c_pure": {
+    "text": "Kuh! Kuh! Kuh!",
+    "url": "./audio/en/phoneme_c_pure.mp3"
+  },
+  "phonics_ask_c": {
+    "text": "Super listening ears! Can you hear the kuh sound?",
+    "url": "./audio/en/phonics_ask_c.mp3"
+  },
+  "phonics_yes_c": {
+    "text": "Ding, ding, ding! Brilliant! You heard the kuh sound! Into the treasure chest!",
+    "url": "./audio/en/phonics_yes_c.mp3"
+  },
+  "phonics_no_c": {
+    "text": "Clever ears! No, that one doesn't make the kuh sound! Bye-bye cloud!",
+    "url": "./audio/en/phonics_no_c.mp3"
+  },
+  "letter_big_p": {
+    "text": "Brilliant! Big P!",
+    "url": "./audio/en/letter_big_p.mp3"
+  },
+  "letter_small_p": {
+    "text": "Pop! Small p!",
+    "url": "./audio/en/letter_small_p.mp3"
+  },
+  "find_big_p": {
+    "text": "Look at those bubbles! Pop all the Big P bubbles! Big P!",
+    "url": "./audio/en/find_big_p.mp3"
+  },
+  "find_small_p": {
+    "text": "Now let's find Small p! Pop all the Small p bubbles!",
+    "url": "./audio/en/find_small_p.mp3"
+  },
+  "phoneme_p": {
+    "text": "Listen! P says puh! Puh, puh, penguin! Puh, puh, panda! Come on, say: Puh, puh, puh!",
+    "url": "./audio/en/phoneme_p.mp3"
+  },
+  "phoneme_p_pure": {
+    "text": "Puh! Puh! Puh!",
+    "url": "./audio/en/phoneme_p_pure.mp3"
+  },
+  "phonics_ask_p": {
+    "text": "Super listening ears! Can you hear the puh sound?",
+    "url": "./audio/en/phonics_ask_p.mp3"
+  },
+  "phonics_yes_p": {
+    "text": "Ding, ding, ding! Brilliant! You heard the puh sound! Into the treasure chest!",
+    "url": "./audio/en/phonics_yes_p.mp3"
+  },
+  "phonics_no_p": {
+    "text": "Clever ears! No, that one doesn't make the puh sound! Bye-bye cloud!",
+    "url": "./audio/en/phonics_no_p.mp3"
   },
   "welcome": {
     "text": "Hello! Hello! Welcome back, my little hero! Are you ready to play and speak English? Let's go!",
